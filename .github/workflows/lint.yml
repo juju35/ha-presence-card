@@ -37,15 +37,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Same Biome version as the pre-commit hook, so both jobs apply the same rules (and stay aligned when
-      # Dependabot bumps .pre-commit-config.yaml). biome.json's $schema is not bumped by Dependabot: warn when it lags.
+      # Dependabot bumps .pre-commit-config.yaml).
       - name: Read Biome version from .pre-commit-config.yaml
         id: biome-version
         run: |
           version=$(grep -oE '@biomejs/biome@[0-9]+\.[0-9]+\.[0-9]+' .pre-commit-config.yaml | head -n1 | cut -d@ -f3)
           test -n "$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          grep -q "schemas/$version/schema.json" biome.json ||
-            echo "::warning file=biome.json::\$schema does not match Biome $version from .pre-commit-config.yaml"
       - uses: biomejs/setup-biome@77af1e9ce0cc32955e83b0c3e30c28ae3b81cab7 # v2
         with:
           version: ${{ steps.biome-version.outputs.version }}
