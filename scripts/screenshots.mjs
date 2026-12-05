@@ -71,9 +71,12 @@ const MOVES = Object.fromEntries(
   }).map(([id, rows]) => [id, rows.map(([s, ago]) => ({ s, lu: NOW / 1000 - ago }))])
 );
 
-const browser = await chromium.launch(
-  process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}
-);
+// --disable-partial-raster: a repaint redraws whole tiles. With partial raster, only the changed area of a tile is
+// redrawn over its previous content, so anti-aliased edges depended on the frames drawn before (CI timing).
+const browser = await chromium.launch({
+  args: ["--disable-partial-raster"],
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {})
+});
 
 // Same picture as the file already there? Compared on the decoded pixels (in the browser), not on the
 // PNG bytes, which can differ for an identical image (encoder, metadata): an unchanged screenshot is not
@@ -181,12 +184,19 @@ const GIFS = [
   { name: "anim-night", config: { illustration_theme: "night" } },
 ];
 
-// Pauses every CSS animation of the page (shadow trees walked by hand) at `frac` of the loop.
+// Pauses every CSS animation of the page (shadow trees walked by hand) at `frac` of the loop. The animations are taken
+// from each root (document, shadow roots): Element.getAnimations() leaves out those of ::before / ::after, which then
+// kept running and were caught at any phase; a root's getAnimations() includes them.
 const freeze = (page, frac) =>
   page.evaluate(
     ({ f, loop }) => {
-      const walk = (node) => [...node.querySelectorAll("*")].flatMap((el) => [...el.getAnimations(), ...(el.shadowRoot ? walk(el.shadowRoot) : [])]);
-      for (const a of walk(document)) {
+      const anims = new Set();
+      const walk = (root) => {
+        for (const a of root.getAnimations()) anims.add(a);
+        for (const el of root.querySelectorAll("*")) if (el.shadowRoot) walk(el.shadowRoot);
+      };
+      walk(document);
+      for (const a of anims) {
         const { duration, direction } = a.effect.getTiming();
         const cycle = direction.startsWith("alternate") ? 2 * duration : duration;
         a.pause();
