@@ -129,6 +129,36 @@ test("battery: sensor of the tracker's device first, else the tracker attribute"
   assert.deepEqual({ ...batteryOf({ states, entities }, st) }, { value: 81, entity: "sensor.phone_battery_level" });
 });
 
+test("battery: the phone's, not the latest location source's (#77)", () => {
+  const st = person("alex", "home", {
+    device_trackers: ["device_tracker.alex_macbook", "device_tracker.alex_iphone", "device_tracker.alex_ipad"],
+    source: "device_tracker.alex_ipad",
+  });
+  const states = {
+    "sensor.alex_iphone_battery_level": { state: "70" },
+    "sensor.alex_ipad_battery_level": { state: "1" },
+    "sensor.alex_macbook_battery_level": { state: "40" },
+  };
+  const entities = {};
+  const devices = {};
+  for (const [n, model] of [["iphone", "iPhone15,2"], ["ipad", "iPad13,1"], ["macbook", "MacBookPro18,3"]]) {
+    entities[`device_tracker.alex_${n}`] = { device_id: n };
+    entities[`sensor.alex_${n}_battery_level`] = { device_id: n };
+    devices[n] = { model, name: `Alex ${n}` };
+  }
+  // A phone first, whatever the source.
+  assert.deepEqual({ ...batteryOf({ states, entities, devices }, st) }, { value: 70, entity: "sensor.alex_iphone_battery_level" });
+  // No device model: the order of the person's trackers, not the source.
+  assert.deepEqual({ ...batteryOf({ states, entities }, st) }, { value: 40, entity: "sensor.alex_macbook_battery_level" });
+  // A `battery` set for the person wins: a sensor, or a tracker's attribute.
+  const item = { entity: "person.alex", battery: "sensor.alex_ipad_battery_level" };
+  assert.deepEqual({ ...batteryOf({ states, entities, devices }, st, item) }, { value: 1, entity: "sensor.alex_ipad_battery_level" });
+  states["device_tracker.alex_iphone"] = { entity_id: "device_tracker.alex_iphone", state: "home", attributes: { battery_level: 66 } };
+  const viaTracker = { ...item, battery: "device_tracker.alex_iphone" };
+  assert.deepEqual({ ...batteryOf({ states }, st, viaTracker) }, { value: 66, entity: "device_tracker.alex_iphone" });
+  assert.equal(batteryOf({ states }, st, { ...item, battery: "sensor.missing" }), null);
+});
+
 const render = (Cls, config, states) => {
   const el = new Cls();
   el._config = config;
