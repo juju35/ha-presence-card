@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import { haversine } from "./helpers.js";
 
-// `entities` items: "person.x" or { entity: "person.x", name: "…", picture: "…", travel_time: "sensor.…" }.
+// `entities` items: "person.x" or { entity: "person.x", name: "…", picture: "…", travel_time: "sensor.…", battery: "sensor.…" }.
 export const normalize = (items) =>
   (Array.isArray(items) ? items : [])
     .map((e) => (typeof e === "string" ? { entity: e } : e))
@@ -42,9 +42,39 @@ export const batteriesByDevice = (hass) => {
 // Device trackers of a person: the one in use first (`source`), then the others.
 export const trackersOf = (st) => [...new Set([st.attributes?.source, ...(st.attributes?.device_trackers || [])].filter(Boolean))];
 
-// Phone battery: the battery sensor of the tracker's device, or the tracker's own battery attribute.
-export const batteryOf = (hass, st) => {
-  for (const tr of trackersOf(st)) {
+// What a tracker's device is, from its model or name: a phone (iPhone, "… Phone") or a tablet, computer or watch (iPad,
+// Galaxy Tab, MacBook, Watch…); anything else is unknown.
+export const RE_PHONE = /phone/i;
+export const RE_NOT_PHONE = /ipad|tablet|\btab\b|mac|book|laptop|\bpc\b|computer|desktop|watch/i;
+export const deviceRank = (hass, tr) => {
+  const dev = hass.devices?.[hass.entities?.[tr]?.device_id];
+  const text = `${dev?.model ?? ""} ${dev?.name_by_user ?? ""} ${dev?.name ?? ""}`;
+  return RE_PHONE.test(text) ? 0 : RE_NOT_PHONE.test(text) ? 2 : 1;
+};
+
+// Trackers to read the battery from: phones first, then the devices it can't tell, then tablets, computers and
+// watches — the latest tracker to update (`source`) is often a tablet or a laptop. Within each, the person's order.
+export const batteryTrackersOf = (hass, st) =>
+  trackersOf(st)
+    .map((tr, i) => ({ tr, i, rank: deviceRank(hass, tr) }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .map((t) => t.tr);
+
+// Battery level of an entity: a sensor's state, or the battery attribute of a tracker (its state otherwise).
+export const batteryValue = (st) => {
+  const a = st?.attributes || {};
+  const attr = parseFloat(a.battery_level ?? a.battery);
+  return !String(st?.entity_id).startsWith("sensor.") && Number.isFinite(attr) ? attr : parseFloat(st?.state);
+};
+
+// Phone battery: the `battery` entity set for the person, otherwise the battery sensor of a tracker's device,
+// or the tracker's own battery attribute.
+export const batteryOf = (hass, st, item = {}) => {
+  if (item.battery) {
+    const v = batteryValue(hass.states[item.battery]);
+    return Number.isFinite(v) ? { value: v, entity: item.battery } : null;
+  }
+  for (const tr of batteryTrackersOf(hass, st)) {
     const dev = hass.entities?.[tr]?.device_id;
     const id = dev && batteriesByDevice(hass).get(dev);
     const v = id ? parseFloat(hass.states[id]?.state) : NaN;
@@ -156,7 +186,7 @@ export const personInfo = (hass, item, now = Date.now()) => {
     since: Number.isFinite(changed) ? Math.max(0, Math.floor((now - changed) / 1000)) : null,
     km,
     direction: DIRECTIONS.includes(dir) ? dir : null,
-    battery: batteryOf(hass, st),
+    battery: batteryOf(hass, st, item),
     travel: located ? travelMinutes(hass.states[item.travel_time]) : null,
   };
 };

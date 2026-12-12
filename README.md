@@ -35,7 +35,7 @@ The cards read the [`person`](https://www.home-assistant.io/integrations/person/
 - Distance from home for people away, in km or miles following the Home Assistant unit system
 - Direction of travel (arriving, leaving, stationary) for people away, from the core [Proximity](https://www.home-assistant.io/integrations/proximity/) integration's sensors, found automatically
 - Travel time home for people away, from a travel time sensor you give each person (Waze, Google Maps)
-- Phone battery, found automatically: battery sensor of the tracker's device (Companion app) or the tracker's battery attribute; orange at 40 %, red at 20 %
+- Phone battery, found automatically (the phone first when a person has several trackers) or set per person: battery sensor of the tracker's device (Companion app) or the tracker's battery attribute; orange at 40 %, red at 20 %
 - Header summary: the count at home in the pill ("2/4", "2 of 4 at home" on hover) and who is away in the subtitle ("Away: Sam, Charlie", "Everyone is home", "Nobody home")
 - People at home first, by name, or as listed
 - **Last 24 hours**: a folded section under the people with their movements of the day — arrivals home, departures, arrivals in and departures from a zone, with the time — read from the history when unfolded; it folds back on a click elsewhere
@@ -117,6 +117,7 @@ entities:
     proximity_direction: sensor.home_sam_direction_of_travel
     proximity_distance: sensor.home_sam_distance
     travel_time: sensor.sam_to_home
+    battery: sensor.sam_phone_battery_level
 title: Family
 illustration: true
 illustration_theme: auto
@@ -146,7 +147,7 @@ language: fr
 
 | Option | Card | Default | Description |
 |---|---|---|---|
-| `entities` | both | All people | People to show: `person` entity ids, or objects with `entity` and an optional `name`, `picture`, `proximity_direction` and `proximity_distance` (the person's Proximity sensors, when not found automatically), and `travel_time` (a travel time sensor home, such as [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time/)) |
+| `entities` | both | All people | People to show: `person` entity ids, or objects with `entity` and an optional `name`, `picture`, `proximity_direction` and `proximity_distance` (the person's Proximity sensors, when not found automatically), `travel_time` (a travel time sensor home, such as [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time/)) and `battery` (the battery sensor or tracker to show, see [How it works](#how-it-works)) |
 | `title` | both | Presence | Card title |
 | `illustration` | both | `true` | Animated illustrated header (the living room: the family on the sofa, the cat, the window on the sky); `false` keeps the classic header |
 | `illustration_theme` | both | `auto` | Picture of the illustration: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
@@ -206,7 +207,7 @@ Night picture: the stars twinkle in the window, the lamp lights the room:
 - **Since**: the `last_changed` time of the person entity.
 - **Distance**: the person's Proximity distance sensor when there is one, else the great-circle distance between the person's `latitude` / `longitude` and `zone.home`.
 - **Direction of travel**: the [Proximity](https://www.home-assistant.io/integrations/proximity/) integration creates, for each person it tracks, a direction of travel sensor and a distance sensor (`sensor.<proximity>_<person>_direction_of_travel` and `sensor.<proximity>_<person>_distance` in English). The card finds them in the entity registry (platform `proximity`, whatever the language of their names), matching the person's id or name in their entity id; `proximity_direction` / `proximity_distance` on a person set them by hand. `towards` shows as arriving, `away_from` as leaving, `stationary` as stationary; `arrived` and `unknown` show nothing. With several proximities for one person, the first one found is used: set the sensors by hand to choose.
-- **Battery**: for each tracker of the person (the one in use first), the battery sensor of the same device (`sensor.*_battery_level` or `sensor.*_battery`, as created by the Companion app), else the tracker's `battery_level` / `battery` attribute.
+- **Battery**: the `battery` entity set for the person when there is one (a battery sensor, or a tracker with a `battery_level` / `battery` attribute). Otherwise the trackers of the person are read phones first (a device whose model or name says *phone*, such as an iPhone), then the devices it can't tell (a Pixel, a Galaxy phone), then tablets, computers and watches (iPad, Galaxy Tab, MacBook…) — so a tablet or a laptop that sent the last location does not hide the phone's battery. Within each, the tracker in use first, then the person's order. For each tracker: the battery sensor of the same device (`sensor.*_battery_level` or `sensor.*_battery`, as created by the Companion app), else the tracker's `battery_level` / `battery` attribute.
 
 ## Development
 

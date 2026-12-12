@@ -219,7 +219,7 @@ export class PresenceBase extends HTMLElement {
   // people, their trackers, their battery sensors and the home zone.
   _signature() {
     const h = this._hass;
-    const sig = [h.language, h.locale?.language, h.locale?.time_format, h.themes?.darkMode, h.config?.unit_system?.length, h.entities, h.states["zone.home"]];
+    const sig = [h.devices, h.language, h.locale?.language, h.locale?.time_format, h.themes?.darkMode, h.config?.unit_system?.length, h.entities, h.states["zone.home"]];
     if (this._config.show_since !== false) sig.push(Math.floor(Date.now() / 60000));
     // Unfolded movements: dropped once older than 24 hours, read again each hour.
     if (this._movesOpen) sig.push(Math.floor(Date.now() / 60000));
@@ -230,6 +230,7 @@ export class PresenceBase extends HTMLElement {
       const prox = proximityOf(h, item);
       if (prox) sig.push(h.states[prox.direction], h.states[prox.distance]);
       if (item.travel_time) sig.push(h.states[item.travel_time]);
+      if (item.battery) sig.push(h.states[item.battery]);
       for (const tr of trackersOf(st)) {
         sig.push(h.states[tr]);
         const dev = h.entities?.[tr]?.device_id;
