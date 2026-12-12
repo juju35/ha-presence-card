@@ -148,8 +148,13 @@ test("battery: the phone's, not the latest location source's (#77)", () => {
   }
   // A phone first, whatever the source.
   assert.deepEqual({ ...batteryOf({ states, entities, devices }, st) }, { value: 70, entity: "sensor.alex_iphone_battery_level" });
-  // No device model: the order of the person's trackers, not the source.
-  assert.deepEqual({ ...batteryOf({ states, entities }, st) }, { value: 40, entity: "sensor.alex_macbook_battery_level" });
+  // A phone whose model doesn't say so (Pixel, Galaxy): before the tablet and the laptop, even when they are the source.
+  devices.iphone.model = "Pixel 8";
+  devices.iphone.name = "Alex Pixel";
+  assert.deepEqual({ ...batteryOf({ states, entities, devices }, st) }, { value: 70, entity: "sensor.alex_iphone_battery_level" });
+  // Nothing known about the devices: the source first, as before.
+  assert.deepEqual({ ...batteryOf({ states, entities }, st) }, { value: 1, entity: "sensor.alex_ipad_battery_level" });
+  devices.iphone.model = "iPhone15,2";
   // A `battery` set for the person wins: a sensor, or a tracker's attribute.
   const item = { entity: "person.alex", battery: "sensor.alex_ipad_battery_level" };
   assert.deepEqual({ ...batteryOf({ states, entities, devices }, st, item) }, { value: 1, entity: "sensor.alex_ipad_battery_level" });

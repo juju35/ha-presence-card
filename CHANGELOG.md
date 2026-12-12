@@ -6,7 +6,7 @@
 - **Per-person `battery` option** in `entities` (e.g. `{ entity: person.alex, battery: sensor.alex_iphone_battery_level }`): the battery sensor, or the tracker with a battery attribute, to show for that person (#77).
 
 ### Fixes
-- **The phone's battery is shown when a person has several trackers** (#77): the battery came from the latest location source first, often a tablet or a laptop. Without a `battery` option, a phone tracker (device model or name with *phone*, such as an iPhone) is now read first, then the trackers in the order of the person's settings, the location source last.
+- **The phone's battery is shown when a person has several trackers** (#77): the battery came from the latest location source first, often a tablet or a laptop. Without a `battery` option, phones (device model or name with *phone*, such as an iPhone) are now read first, then the devices the card can't tell, then tablets, computers and watches (iPad, Galaxy Tab, MacBook…), each in the previous order.
 
 ## 1.14.6 - 2026-12-12
 

@@ -42,19 +42,23 @@ export const batteriesByDevice = (hass) => {
 // Device trackers of a person: the one in use first (`source`), then the others.
 export const trackersOf = (st) => [...new Set([st.attributes?.source, ...(st.attributes?.device_trackers || [])].filter(Boolean))];
 
-// A device is a phone when its model or name says so (iPhone, "… Phone"); tablets and computers are not.
+// What a tracker's device is, from its model or name: a phone (iPhone, "… Phone") or a tablet, computer or watch (iPad,
+// Galaxy Tab, MacBook, Watch…); anything else is unknown.
 export const RE_PHONE = /phone/i;
-export const isPhone = (hass, tr) => {
+export const RE_NOT_PHONE = /ipad|tablet|\btab\b|mac|book|laptop|\bpc\b|computer|desktop|watch/i;
+export const deviceRank = (hass, tr) => {
   const dev = hass.devices?.[hass.entities?.[tr]?.device_id];
-  return RE_PHONE.test(`${dev?.model ?? ""} ${dev?.name_by_user ?? ""} ${dev?.name ?? ""}`);
+  const text = `${dev?.model ?? ""} ${dev?.name_by_user ?? ""} ${dev?.name ?? ""}`;
+  return RE_PHONE.test(text) ? 0 : RE_NOT_PHONE.test(text) ? 2 : 1;
 };
 
-// Trackers to read the battery from: a phone first, then in the order set in the person's settings
-// (`device_trackers`), the location source last — the latest tracker to update is often a tablet or a laptop.
-export const batteryTrackersOf = (hass, st) => {
-  const list = [...new Set([...(st.attributes?.device_trackers || []), st.attributes?.source].filter(Boolean))];
-  return [...list.filter((tr) => isPhone(hass, tr)), ...list.filter((tr) => !isPhone(hass, tr))];
-};
+// Trackers to read the battery from: phones first, then the devices it can't tell, then tablets, computers and
+// watches — the latest tracker to update (`source`) is often a tablet or a laptop. Within each, the person's order.
+export const batteryTrackersOf = (hass, st) =>
+  trackersOf(st)
+    .map((tr, i) => ({ tr, i, rank: deviceRank(hass, tr) }))
+    .sort((a, b) => a.rank - b.rank || a.i - b.i)
+    .map((t) => t.tr);
 
 // Battery level of an entity: a sensor's state, or the battery attribute of a tracker (its state otherwise).
 export const batteryValue = (st) => {
