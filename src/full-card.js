@@ -18,7 +18,7 @@ export const FULL_STYLE = `
   @container pr-head (max-width: 200px) { .trow > .chip .txt { display: none; } .trow > .chip { padding: 1px 4px; } }
   /* A small gap before the facts column: the name and place already stretch up to it, and at a phone's 9
      columns (about 234 px) every pixel goes to the zone or state chip ("Poza domem"). */
-  .person { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 12px;
+  .person { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 10px;
             background: var(--secondary-background-color, rgba(127,127,127,.08)); }
   /* The person's button (avatar, name, place) and the battery's are side by side, never one inside the other. */
   .person .main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; border-radius: 8px; }
