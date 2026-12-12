@@ -111,10 +111,18 @@ export class PresenceEditorBase extends HTMLElement {
     this._formLang = l;
     const data = { sort: "presence", illustration_theme: "auto", ...this._config, entities: normalize(this._config.entities).map((e) => e.entity) };
     for (const name of this.constructor.toggles) if (data[name] === undefined) data[name] = true;
-    this._schemas ??= {};
-    this._schemas[l] ??= this._schema();
     this._form.data = data;
-    this._form.schema = this._schemas[l];
+    // The schema carries translated option labels: it is set again when they change too, e.g. once the language's
+    // translations have loaded after a first render in English, with new label functions so that the field names
+    // are translated again as well.
+    const schema = this._schema();
+    const schemaKey = JSON.stringify([l, schema]);
+    if (schemaKey !== this._schemaKey) {
+      this._schemaKey = schemaKey;
+      this._form.computeLabel = (s) => t(this._hass, this._config, s.name === "title" ? "title_option" : s.name);
+      this._form.computeHelper = (s) => STRINGS[lang(this._hass, this._config)][`${s.name}_helper`];
+      this._form.schema = schema;
+    }
   }
 }
 

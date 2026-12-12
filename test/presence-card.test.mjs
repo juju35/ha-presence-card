@@ -316,6 +316,30 @@ test("editor offers Serbian in Cyrillic and Latin script", () => {
   assert.equal(editor._form.schema[2].selector.select.options[0].label, STRINGS["sr-Latn"].sort_presence);
 });
 
+test("editor: schema and labels set again once the language's translations are in", () => {
+  // Until its file has loaded, a language reads the English texts (scripts/i18n-split.mjs).
+  const fr = { ...STRINGS.fr };
+  for (const k of Object.keys(fr)) STRINGS.fr[k] = STRINGS.en[k];
+  try {
+    const editor = new PresenceCardEditor();
+    const config = { type: "custom:presence-card", language: "fr" };
+    editor.setConfig(config);
+    editor.hass = { states: {}, language: "en" };
+    const form = editor._form;
+    const [schema, label] = [form.schema, form.computeLabel];
+    assert.equal(label({ name: "sort" }), STRINGS.en.sort);
+    Object.assign(STRINGS.fr, fr);
+    // The redraw the translations loader asks for once the file is in.
+    editor.setConfig(config);
+    assert.notEqual(form.schema, schema);
+    assert.notEqual(form.computeLabel, label);
+    assert.ok(JSON.stringify(form.schema).includes(JSON.stringify(fr.sort_presence)));
+    assert.equal(form.computeLabel({ name: "sort" }), fr.sort);
+  } finally {
+    Object.assign(STRINGS.fr, fr);
+  }
+});
+
 test("editor offers every language, after Serbian, with its native name", () => {
   const editor = new PresenceCardEditor();
   editor.setConfig({});
