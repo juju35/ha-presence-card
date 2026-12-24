@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.0 - 2026-12-24
+
+### Features
+- **Everyone first** in the illustrated header: the house and the people in it, larger and in full colour, in place of the sofa. Each person (up to six) keeps the same place, home or not: a blue outline with the place's icon in a zone, a green one on the way home (Proximity), a dashed one when away, an orange one when unknown.
+- The house lights up as soon as someone is home; when nobody is, it goes dark and the cat sleeps in it.
+- **Per-person `figure` option** in `entities` (YAML): `man`, `woman`, `boy`, `girl`, `grandfather` or `grandmother`, who stands for that person in the header.
+
 ## 1.15.0 - 2026-12-12
 
 ### Features

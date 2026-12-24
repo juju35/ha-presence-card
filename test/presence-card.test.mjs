@@ -778,21 +778,28 @@ test("folding: a tap elsewhere (pointer) folds the movements and collapses the m
   mini.disconnectedCallback();
 });
 
-test("illustrated header: one person on the sofa per person at home, an empty cushion per one away", () => {
+test("illustrated header: everyone keeps their place in the house, in colour at home, an outline otherwise", () => {
+  const scene = (html) => html.slice(html.indexOf('<svg class="pr-scene"'), html.indexOf('<div class="htext">'));
+  const count = (html, re) => (scene(html).match(re) || []).length;
+  const home = /class="pr-body"/g;
   const two = { ...HOME, "person.a": person("a", "home"), "person.b": person("b", "home"), "person.c": person("c", "not_home") };
   const html = render(PresenceCard, {}, two);
   assert.match(html, /class="banner"/);
-  assert.equal(html.match(/class="pr-sit"/g).length, 2);
-  assert.equal(html.match(/class="pr-cushion"/g).length, 1);
-  assert.match(html, /class="pr-lampg on"/);
-  assert.match(html, /class="pr-ground"/);
-  // Nobody home: an empty sofa (the cat asleep on it), the lamp off.
+  assert.equal(count(html, home), 2);
+  assert.equal(count(html, /stroke-dasharray="3.2 3"/g), 1, "the one away, dashed");
+  // The first of the configuration is the first of the house, wherever the list sorts them.
+  const shirt = (config, states) => scene(render(PresenceCard, config, states)).match(/#2f80ed|#e5484d/)?.[0];
+  assert.equal(shirt({ entities: ["person.c", "person.a"] }, two), "#e5484d", "the second one, home");
+  assert.equal(shirt({ entities: ["person.a", "person.c"] }, two), "#2f80ed");
+  assert.equal(shirt({ entities: [{ entity: "person.a", figure: "woman" }] }, two), "#e5484d");
+  assert.equal(shirt({ entities: [{ entity: "person.a", figure: "nobody" }] }, two), "#2f80ed", "an unknown figure is ignored");
+  // Nobody home: the cat asleep, alone.
   const none = render(PresenceCard, {}, { ...HOME, "person.a": person("a", "not_home") });
-  assert.doesNotMatch(none, /class="pr-sit"/);
-  assert.match(none, /class="pr-lampg"/);
-  // Never more than the four seats of the sofa.
-  const many = Object.fromEntries(["a", "b", "c", "d", "e", "f"].map((id) => [`person.${id}`, person(id, "home")]));
-  assert.equal(render(PresenceCard, {}, many).match(/class="pr-sit"/g).length, 4);
+  assert.equal(count(none, home), 0);
+  assert.match(none, /class="pr-cat asleep"/);
+  // Never more than six people.
+  const many = Object.fromEntries(["a", "b", "c", "d", "e", "f", "g"].map((id) => [`person.${id}`, person(id, "home")]));
+  assert.equal(count(render(PresenceCard, {}, many), home), 6);
   // The mini card has the same banner, its faces under it.
   const mini = render(PresenceMiniCard, {}, two);
   assert.match(mini, /class="banner"[\s\S]*class="faces"/);
@@ -800,6 +807,23 @@ test("illustrated header: one person on the sofa per person at home, an empty cu
   const classic = render(PresenceCard, { illustration: false }, two);
   assert.doesNotMatch(classic, /class="banner/);
   assert.match(classic, /class="header"/);
+});
+
+test("illustrated header: in a zone, on the way back, unknown; clean markup with ids of its own", () => {
+  for (const night of ["day", "night"]) {
+    const drawn = ["home", "not_home", "Work", "unavailable"].map((state) => {
+      const html = render(PresenceCard, { illustration_theme: night }, { ...HOME, "person.a": person("a", state), "person.b": person("b", "home") });
+      const art = html.slice(html.indexOf('<svg class="pr-walls"'), html.indexOf('<div class="htext">'));
+      assert.doesNotMatch(art, /undefined|NaN|null/, state);
+      const ids = [...art.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+      assert.equal(new Set(ids).size, ids.length, state);
+      for (const [, ref] of art.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(ref), `${state}: ${ref}`);
+      return art;
+    });
+    assert.equal(new Set(drawn).size, 4);
+    assert.match(drawn[2], /#0a84d6/);
+    assert.match(drawn[3], /#f59e0b/);
+  }
 });
 
 test("illustrated header: the icon's color follows the house's status", () => {

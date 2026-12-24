@@ -25,7 +25,7 @@ The cards read the [`person`](https://www.home-assistant.io/integrations/person/
 ## Features
 
 - Two cards: a full **Presence Card** and a compact **Presence Mini Card**
-- Animated illustrated header (90 px, both cards): the family's living room — a window on the sky (sun or moon), a sofa with one seat per person (up to four): everyone at home sits on it (they breathe gently), an empty cushion for each one away, the cat on the rug wagging its tail, the lamp lit at night — and, when nobody is home, an empty sofa with the cat asleep on it and the lamp off; a round home icon colored by status (green someone home, blue someone in a zone, orange unknown, grey nobody); night picture in a dark theme (a light theme keeps the day picture after sunset), or forced with `illustration_theme`; `illustration: false` keeps the classic header
+- Animated illustrated header (90 px, both cards): the house and everyone in it (up to six people), each in the same place whether home or not — in full colour at home (they breathe gently), a blue outline with the place's icon in a zone, a green one on the way home (Proximity), a dashed one when away, an orange one when unknown; the house lights up as soon as someone is home, the cat wagging its tail beside them — and, when nobody is home, a dark house with the cat asleep in it; a round home icon colored by status (green someone home, blue someone in a zone, orange unknown, grey nobody); night picture in a dark theme (a light theme keeps the day picture after sunset), or forced with `illustration_theme`; `illustration: false` keeps the classic header
 - Mini card: the illustrated header with the round avatars under it (name and place on hover); with `illustration: false`, a single row like the Alarm mini card: logo, title, summary in color and avatars, which go under the title as soon as the title and summary would no longer fit in full next to them
 - Zoom button at the top right of the mini card: it switches to the full card and back; a click anywhere outside the card brings the compact view back
 - All `person` entities by default, or a chosen list, with an optional name or picture per person
@@ -118,6 +118,7 @@ entities:
     proximity_distance: sensor.home_sam_distance
     travel_time: sensor.sam_to_home
     battery: sensor.sam_phone_battery_level
+    figure: woman
 title: Family
 illustration: true
 illustration_theme: auto
@@ -147,9 +148,9 @@ language: fr
 
 | Option | Card | Default | Description |
 |---|---|---|---|
-| `entities` | both | All people | People to show: `person` entity ids, or objects with `entity` and an optional `name`, `picture`, `proximity_direction` and `proximity_distance` (the person's Proximity sensors, when not found automatically), `travel_time` (a travel time sensor home, such as [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time/)) and `battery` (the battery sensor or tracker to show, see [How it works](#how-it-works)) |
+| `entities` | both | All people | People to show: `person` entity ids, or objects with `entity` and an optional `name`, `picture`, `proximity_direction` and `proximity_distance` (the person's Proximity sensors, when not found automatically), `travel_time` (a travel time sensor home, such as [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time/)) and `battery` (the battery sensor or tracker to show, see [How it works](#how-it-works)), `figure` (who stands for them in the illustrated header: `man`, `woman`, `boy`, `girl`, `grandfather` or `grandmother`; otherwise in that order along the list) |
 | `title` | both | Presence | Card title |
-| `illustration` | both | `true` | Animated illustrated header (the living room: the family on the sofa, the cat, the window on the sky); `false` keeps the classic header |
+| `illustration` | both | `true` | Animated illustrated header (the house and everyone in it, the cat, the garden); `false` keeps the classic header |
 | `illustration_theme` | both | `auto` | Picture of the illustration: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `show_subtitle` | both | `true` | Show the subtitle under the title |
@@ -174,13 +175,13 @@ Note for the sections view: Lovelace sizes the cell when the dashboard loads and
 
 The header of the full card in its states, in a loop of 6 seconds (with `prefers-reduced-motion`, everything stays still).
 
-Somebody home: one person on the sofa per person at home, the cat wags its tail:
+Somebody home: everyone at home in colour, an outline for each one away, the cat wags its tail:
 
 | Light | Dark |
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/anim-home.gif" alt="somebody home animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/anim-home-dark.gif" alt="somebody home animation, dark theme" width="400"> |
 
-Nobody home: the sofa is empty, the cat asleep on it:
+Nobody home: the house is dark, the cat asleep in it:
 
 | Light | Dark |
 |---|---|
