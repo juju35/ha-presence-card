@@ -778,21 +778,21 @@ test("folding: a tap elsewhere (pointer) folds the movements and collapses the m
   mini.disconnectedCallback();
 });
 
-test("illustrated header: everyone keeps their place in the house, in colour at home, an outline otherwise", () => {
+test("illustrated header: a window for everyone, lit with them at it when home, dark otherwise", () => {
   const scene = (html) => html.slice(html.indexOf('<svg class="pr-scene"'), html.indexOf('<div class="htext">'));
   const count = (html, re) => (scene(html).match(re) || []).length;
-  const home = /class="pr-body"/g;
+  const home = /class="pr-body" data-figure=/g;
   const two = { ...HOME, "person.a": person("a", "home"), "person.b": person("b", "home"), "person.c": person("c", "not_home") };
   const html = render(PresenceCard, {}, two);
   assert.match(html, /class="banner"/);
   assert.equal(count(html, home), 2);
-  assert.equal(count(html, /stroke-dasharray="3.2 3"/g), 1, "the one away, dashed");
-  // The first of the configuration is the first of the house, wherever the list sorts them.
-  const shirt = (config, states) => scene(render(PresenceCard, config, states)).match(/#2f80ed|#e5484d/)?.[0];
-  assert.equal(shirt({ entities: ["person.c", "person.a"] }, two), "#e5484d", "the second one, home");
-  assert.equal(shirt({ entities: ["person.a", "person.c"] }, two), "#2f80ed");
-  assert.equal(shirt({ entities: [{ entity: "person.a", figure: "woman" }] }, two), "#e5484d");
-  assert.equal(shirt({ entities: [{ entity: "person.a", figure: "nobody" }] }, two), "#2f80ed", "an unknown figure is ignored");
+  assert.equal(count(html, /<clipPath id="[^"]+"><rect /g), 3, "a window each, the dark one of the person away included");
+  // The first of the configuration is at the first window, wherever the list sorts them.
+  const first = (config, states) => scene(render(PresenceCard, config, states)).match(/data-figure="(\w+)"/)?.[1];
+  assert.equal(first({ entities: ["person.c", "person.a"] }, two), "woman", "the second one, home");
+  assert.equal(first({ entities: ["person.a", "person.c"] }, two), "man");
+  assert.equal(first({ entities: [{ entity: "person.a", figure: "woman" }] }, two), "woman");
+  assert.equal(first({ entities: [{ entity: "person.a", figure: "nobody" }] }, two), "man", "an unknown figure is ignored");
   // Nobody home: the cat asleep, alone.
   const none = render(PresenceCard, {}, { ...HOME, "person.a": person("a", "not_home") });
   assert.equal(count(none, home), 0);

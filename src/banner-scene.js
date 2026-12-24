@@ -1,13 +1,14 @@
 // ---------------------------------------------------------------------------
 // The household of the header, from the state of its people
 // ---------------------------------------------------------------------------
-import { PEOPLE_FIGURES, householdScene } from "./scene-household.js";
+import { householdScene } from "./scene-household.js";
 import { WALLS, countIds, lawnSvg, scenePalette, skySvg } from "./scene-kit.js";
+import { PEOPLE_FIGURES } from "./scene-people.js";
 
 // The figure of each person, in the order of `entities` unless `figure` picks one: it stays theirs, at home or away.
 export const FIGURES = Object.keys(PEOPLE_FIGURES);
 
-// What is written on a person out of the house: their zone, on their way back, unknown.
+// What is on the window of a person out of the house: their zone, on their way back, unknown.
 const zoneGlyph = (hass, zone) => {
   const at = Object.values(hass?.states || {}).find((s) => s?.entity_id?.startsWith("zone.") && s.attributes?.friendly_name === zone);
   const what = `${at?.attributes?.icon || ""} ${at?.entity_id || ""} ${zone}`.toLowerCase();
@@ -36,7 +37,7 @@ const once = (layer, key, draw) => {
   return drawn.get(key);
 };
 
-// The sky and the lawn over the whole banner, and the house with everyone in it at its right edge.
+// The sky and the lawn over the whole banner, and the house with everyone at their window at its right edge.
 export const presenceScene = (figures, night) => {
   const k = scenePalette(WALLS.sky, night);
   const walls = once("w", `sky ${night}`, () => skySvg(k) + lawnSvg(k));

@@ -33,19 +33,6 @@ export const mixHex = (a, b, t) => {
   const at = (c, i) => Number.parseInt(c.slice(i, i + 2), 16);
   return `#${[1, 3, 5].map((i) => Math.round(at(a, i) + (at(b, i) - at(a, i)) * t).toString(16).padStart(2, "0")).join("")}`;
 };
-const greyed = (c, t) => {
-  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(c.slice(i, i + 2), 16));
-  const y = Math.round(0.3 * r + 0.59 * g + 0.11 * b).toString(16).padStart(2, "0");
-  return mixHex(c, `#${y}${y}${y}`, t);
-};
-
-// Pulls every colour of a drawing towards the wall, `m` from 0 (as it is) to 1 (the wall).
-export const muted = (k, svg, m = k(0.56, 0.6)) =>
-  svg.replace(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b/gi, (c) => {
-    const full = c.length === 4 ? `#${[...c.slice(1)].map((x) => x + x).join("")}` : c;
-    return full === "#000000" ? full : mixHex(greyed(full, 0.42), k.wall, m);
-  });
-
 // Material Design Icons of the badges.
 export const GLYPHS = {"work": "M10,2H14A2,2 0 0,1 16,4V6H20A2,2 0 0,1 22,8V19A2,2 0 0,1 20,21H4C2.89,21 2,20.1 2,19V8C2,6.89 2.89,6 4,6H8V4C8,2.89 8.89,2 10,2M14,6V4H10V6H14Z", "school": "M12,3L1,9L12,15L21,10.09V17H23V9M5,13.18V17.18L12,21L19,17.18V13.18L12,17L5,13.18Z", "walk": "M20,9V15H12V19.84L4.16,12L12,4.16V9H20Z", "help": "M10,19H13V22H10V19M12,2C17.35,2.22 19.68,7.62 16.5,11.67C15.67,12.67 14.33,13.33 13.67,14.17C13,15 13,16 13,17H10C10,15.33 10,13.92 10.67,12.92C11.33,11.92 12.67,11.33 13.5,10.67C15.92,8.43 15.32,5.26 12,5A3,3 0 0,0 9,8H6A6,6 0 0,1 12,2Z", "place": "M12 11.5A2.5 2.5 0 0 1 9.500 9A2.5 2.5 0 0 1 12 6.500A2.5 2.5 0 0 1 14.500 9A2.5 2.5 0 0 1 12 11.500M12 2A7 7 0 0 0 5 9C5 14.250 12 22 12 22C12 22 19 14.250 19 9A7 7 0 0 0 12 2Z"};
 
@@ -77,9 +64,6 @@ export const glowSvg = (x, y, r, c, o = 0.6, ry = null) => {
 export const labelSvg = (x, y, t, sz, f, a = "middle", w = 700) =>
   `<text x="${x}" y="${y}" font-family="Roboto, sans-serif" font-size="${sz}" font-weight="${w}" fill="${f}" text-anchor="${a}">${t}</text>`;
 
-// The contact shadow of something standing on the floor.
-export const shadowSvg = (x, w, k) =>
-  `<ellipse cx="${x}" cy="81.5" rx="${w}" ry="2.6" fill="#000" opacity="${k(0.16, 0.4)}"/>`;
 export const glyphSvg = (n, x, y, s, f) =>
   `<g transform="translate(${x} ${y}) scale(${s / 24})"><path d="${GLYPHS[n]}" fill="${f}"/></g>`;
 

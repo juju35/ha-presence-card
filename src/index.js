@@ -5,6 +5,7 @@ import "./i18n/strings.js";
 import "./core.js";
 import "./helpers.js";
 import "./scene-kit.js";
+import "./scene-people.js";
 import "./scene-household.js";
 import "./banner-scene.js";
 import "./illustrated-header.js";
