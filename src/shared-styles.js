@@ -3,7 +3,8 @@
 // ---------------------------------------------------------------------------
 import { ICONS } from "./core.js";
 import { avatarColor, cssUrl, esc, initials, logo, svgIcon, t } from "./helpers.js";
-import { isNight, presenceScene } from "./illustrated-header.js";
+import { figuresOf, presenceScene } from "./banner-scene.js";
+import { isNight } from "./illustrated-header.js";
 import { batteriesByDevice, fireMoreInfo, listPeople, morph, normalize, personInfo, proximityOf, sameSig, sortPeople, trackersOf } from "./people.js";
 
 export const BASE_STYLE = `
@@ -323,14 +324,15 @@ export class PresenceBase extends HTMLElement {
     return this._config.illustration !== false;
   }
 
-  // The illustrated header: the living room scene on its wall, the round mdi:home icon and the title at its left.
+  // The illustrated header: the house with everyone in it, in the order of the configuration, the round mdi:home icon and the title at its left.
   _banner(people) {
     const { n, text } = this._summary(people);
     const title = esc(this._config.title || this._t("title"));
     const status = this._status(people);
     // The status pill: a dot in the header icon's colour and the count at home, the summary in its title.
     const pill = `<span class="chip st ${status}" role="img" title="${esc(text)}" aria-label="${esc(text)}"><span class="dot"></span><span class="txt">${n}/${people.length}</span></span>`;
-    return `<div class="banner${isNight(this._hass, this._config) ? " night" : ""}">${presenceScene(n, people.length)}<div class="htext">
+    const night = isNight(this._hass, this._config);
+    return `<div class="banner${night ? " night" : ""}">${presenceScene(figuresOf(this._hass, this._items(), people), night)}<div class="htext">
         <div class="logo ${status}" role="img" aria-label="${esc(this._t("title"))}">${svgIcon(ICONS.home)}</div>
         <div class="titles"><div class="trow"><div class="name"><span>${title}</span></div>${pill}</div><div class="sub"><span>${esc(this._subtitle(people))}</span></div></div>
       </div>${this._zoomButton()}</div>`;

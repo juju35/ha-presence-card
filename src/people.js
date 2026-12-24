@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import { haversine } from "./helpers.js";
 
-// `entities` items: "person.x" or { entity: "person.x", name: "…", picture: "…", travel_time: "sensor.…", battery: "sensor.…" }.
+// `entities` items: "person.x" or { entity: "person.x", name: "…", picture: "…", travel_time: "sensor.…", battery: "sensor.…", figure: "woman" }.
 export const normalize = (items) =>
   (Array.isArray(items) ? items : [])
     .map((e) => (typeof e === "string" ? { entity: e } : e))

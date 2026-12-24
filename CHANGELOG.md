@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.16.0 - 2026-12-24
+
+### Features
+- **A window for everyone** in the illustrated header: the house, detailed and close up, in place of the sofa, with one window per person (up to six), always the same one. Home, it is lit and they are at it, each with their own face, hair and clothes; otherwise it is dark, its curtains drawn, with the place's icon in a zone, a green arrow on the way home (Proximity), a question mark when unknown, nothing when away.
+- The lantern of the front door (up to four people) lights up for whoever is on their way home, and at night while someone is in. When nobody is home, every window is dark and the cat sleeps in front of the house.
+- **Per-person `figure` option** in `entities` (YAML): `man`, `woman`, `boy`, `girl`, `grandfather` or `grandmother`, who is at that person's window.
+
 ## 1.15.0 - 2026-12-12
 
 ### Features
