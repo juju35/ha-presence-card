@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.16.1 - 2026-12-26
+
+### Fixes
+- **People whose presence is unknown are no longer counted as away in the header** (#83): a person `unknown` or `unavailable` was listed among the people away, and the card said "Nobody home" when nobody's presence was known. The subtitle now tells them apart ("Away: Sam · Unknown: Alex"), as do the pill's tooltip and the mini card's summary ("1 of 3 at home · Unknown: 1"); when everyone's presence is unknown, the header says "Presence unknown" and the pill "?/2". "Nobody home" shows only when everyone is known to be out.
+
 ## 1.16.0 - 2026-12-24
 
 ### Features

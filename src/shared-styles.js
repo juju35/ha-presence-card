@@ -297,20 +297,31 @@ export class PresenceBase extends HTMLElement {
     return { all, people: sortPeople(all.filter((p) => !p.missing), this._config.sort) };
   }
 
+  // The house in a few words, the count at home and the pill's text. People whose presence is unknown are counted
+  // apart, neither at home nor away: "Nobody home" only when everyone is known to be out.
   _summary(people) {
+    const total = people.length;
     const n = people.filter((p) => p.kind === "home").length;
-    if (people.length > 1 && n === people.length) return { n, text: this._t("all_home") };
-    if (n === 0) return { n, text: this._t("nobody_home") };
-    return { n, text: this._t("at_home").replace("{n}", n).replace("{total}", people.length) };
+    const unknown = people.filter((p) => p.kind === "unknown").length;
+    if (unknown === total) return { n, count: `?/${total}`, text: this._t("all_unknown") };
+    const count = `${n}/${total}`;
+    if (total > 1 && n === total) return { n, count, text: this._t("all_home") };
+    if (n === 0 && !unknown) return { n, count, text: this._t("nobody_home") };
+    const home = this._t("at_home").replace("{n}", n).replace("{total}", total);
+    return { n, count, text: unknown ? `${home} · ${this._t("unknown_names").replace("{names}", unknown)}` : home };
   }
 
-  // The header's subtitle beside the count pill ("2/4"): who is away, rather than the count again; everyone home or
-  // nobody home as the summary says it.
+  // The header's subtitle beside the count pill ("2/4"): who is away and whose presence is unknown, rather than the
+  // count again; everyone home, nobody home or everyone unknown as the summary says it.
   _subtitle(people) {
-    const { n, text } = this._summary(people);
-    if (n === 0 || n === people.length) return text;
-    const away = people.filter((p) => p.kind !== "home").map((p) => p.name);
-    return this._t("away_names").replace("{names}", away.join(", "));
+    const unknown = people.filter((p) => p.kind === "unknown").map((p) => p.name);
+    const away = people.filter((p) => p.kind === "away" || p.kind === "zone").map((p) => p.name);
+    const all = people.length;
+    if (unknown.length === all || away.length === all || !(unknown.length + away.length)) return this._summary(people).text;
+    return [["away_names", away], ["unknown_names", unknown]]
+      .filter(([, names]) => names.length)
+      .map(([key, names]) => this._t(key).replace("{names}", () => names.join(", ")))
+      .join(" · ");
   }
 
   // The house's status, for the header icon's color: someone home, else someone in a zone, else someone unknown,
@@ -320,17 +331,22 @@ export class PresenceBase extends HTMLElement {
     return "away";
   }
 
+  // The colour of the classic header's count: someone home, else someone unknown, else nobody.
+  _countKind(people, n) {
+    return n ? "home" : people.some((p) => p.kind === "unknown") ? "unknown" : "away";
+  }
+
   _illustrated() {
     return this._config.illustration !== false;
   }
 
   // The illustrated header: the house with everyone in it, in the order of the configuration, the round mdi:home icon and the title at its left.
   _banner(people) {
-    const { n, text } = this._summary(people);
+    const { count, text } = this._summary(people);
     const title = esc(this._config.title || this._t("title"));
     const status = this._status(people);
     // The status pill: a dot in the header icon's colour and the count at home, the summary in its title.
-    const pill = `<span class="chip st ${status}" role="img" title="${esc(text)}" aria-label="${esc(text)}"><span class="dot"></span><span class="txt">${n}/${people.length}</span></span>`;
+    const pill = `<span class="chip st ${status}" role="img" title="${esc(text)}" aria-label="${esc(text)}"><span class="dot"></span><span class="txt">${count}</span></span>`;
     const night = isNight(this._hass, this._config);
     return `<div class="banner${night ? " night" : ""}">${presenceScene(figuresOf(this._hass, this._items(), people), night)}<div class="htext">
         <div class="logo ${status}" role="img" aria-label="${esc(this._t("title"))}">${svgIcon(ICONS.home)}</div>
@@ -340,12 +356,12 @@ export class PresenceBase extends HTMLElement {
 
   _header(people) {
     if (this._illustrated()) return this._banner(people);
-    const { n, text } = this._summary(people);
+    const { n, count, text } = this._summary(people);
     return `
       <div class="header">
         ${logo(this._t("title"), this._status(people))}
         <div class="titles">
-          <div class="trow"><div class="name">${esc(this._config.title || this._t("title"))}</div><span class="chip ${n ? "home" : "away"}" role="img" title="${esc(text)}" aria-label="${esc(text)}">${svgIcon(ICONS.home)}<span class="txt">${n}/${people.length}</span></span></div>
+          <div class="trow"><div class="name">${esc(this._config.title || this._t("title"))}</div><span class="chip ${this._countKind(people, n)}" role="img" title="${esc(text)}" aria-label="${esc(text)}">${svgIcon(ICONS.home)}<span class="txt">${count}</span></span></div>
           <div class="sub">${esc(this._subtitle(people))}</div>
         </div>
         ${this._zoomButton()}

@@ -172,7 +172,7 @@ export class PresenceMiniCard extends PresenceCard {
             ${logo(this._t("title"), this._status(people))}
             <div class="titles">
               <div class="name"><span>${esc(c.title || this._t("title"))}</span></div>
-              <div class="sub"><span class="st ${n ? "home" : "away"}"><span class="dot"></span>${esc(text)}</span></div>
+              <div class="sub"><span class="st ${this._countKind(people, n)}"><span class="dot"></span>${esc(text)}</span></div>
             </div>
             <div class="faces">${faces.join("")}</div>
             ${this._zoomButton()}
