@@ -96,7 +96,7 @@ const STATES = {
       ["b", "not_home", "Bob Ray"],
       ["c", "Work", "Cy Dee"],
       ["d", "unknown", "Di Fox"],
-      ["e", "home", "Ed Gil"],
+      ["e", "unavailable", "Ed Gil"],
       ["f", "home", "Flo Hu"],
       ["g", "home", "Gus Ivy"],
       ["h", "home", "Hal Joe"],

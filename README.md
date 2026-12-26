@@ -25,18 +25,18 @@ The cards read the [`person`](https://www.home-assistant.io/integrations/person/
 ## Features
 
 - Two cards: a full **Presence Card** and a compact **Presence Mini Card**
-- Animated illustrated header (90 px, both cards): the house with a window for everyone (up to six people), always the same one — lit with them at it when they are home (they breathe gently), dark with its curtains drawn otherwise, with the place's icon in a zone, a green arrow on the way home (Proximity), a question mark when unknown, nothing when away; the lantern of the front door lights up for whoever is on their way, the cat wags its tail beside the house — and, when nobody is home, sleeps in front of it; a round home icon colored by status (green someone home, blue someone in a zone, orange unknown, grey nobody); night picture in a dark theme (a light theme keeps the day picture after sunset), or forced with `illustration_theme`; `illustration: false` keeps the classic header
+- Animated illustrated header (90 px, both cards): the house with a window for everyone (up to six people), always the same one — lit with them at it when they are home (they breathe gently), dark with its curtains drawn otherwise, with the place's icon in a zone, a green arrow on the way home (Proximity), the shadow of the person with a question mark when unknown, or a crossed-out signal when unavailable, nothing when away; the lantern of the front door lights up for whoever is on their way, the cat wags its tail beside the house — and, when nobody is home, sleeps in front of it; a round home icon colored by status (green someone home, blue someone in a zone, orange unknown, grey nobody); night picture in a dark theme (a light theme keeps the day picture after sunset), or forced with `illustration_theme`; `illustration: false` keeps the classic header
 - Mini card: the illustrated header with the round avatars under it (name and place on hover); with `illustration: false`, a single row like the Alarm mini card: logo, title, summary in color and avatars, which go under the title as soon as the title and summary would no longer fit in full next to them
 - Zoom button at the top right of the mini card: it switches to the full card and back; a click anywhere outside the card brings the compact view back
 - All `person` entities by default, or a chosen list, with an optional name or picture per person
 - Person picture, or colored initials when the person has none
-- Badge and color per state: home (green), zone (blue, with the zone name), away (grey), unknown (orange)
+- Badge and color per state: home (green), zone (blue, with the zone name), away (grey), unknown (orange), unavailable (blue grey)
 - How long each person has been there ("for 3 h 12 min"), refreshed every minute
 - Distance from home for people away, in km or miles following the Home Assistant unit system
 - Direction of travel (arriving, leaving, stationary) for people away, from the core [Proximity](https://www.home-assistant.io/integrations/proximity/) integration's sensors, found automatically
 - Travel time home for people away, from a travel time sensor you give each person (Waze, Google Maps)
 - Phone battery, found automatically (the phone first when a person has several trackers) or set per person: battery sensor of the tracker's device (Companion app) or the tracker's battery attribute; orange at 40 %, red at 20 %
-- Header summary: the count at home in the pill ("2/4", "2 of 4 at home" on hover) and who is away in the subtitle ("Away: Sam, Charlie", "Everyone is home", "Nobody home"); people whose presence is unknown are told apart from the people away ("Unknown: Charlie · Away: Sam", "Presence unknown" and "?/2" when it is for everyone)
+- Header summary: the count at home in the pill ("2/4", "2 of 4 at home" on hover) and who is away in the subtitle ("Away: Sam, Charlie", "Everyone is home", "Nobody home"); people whose presence is unknown or unavailable are told apart from the people away ("Unknown: Charlie · Away: Sam", "Presence unknown" and "?/2" when it is for everyone)
 - People at home first, by name, or as listed
 - **Last 24 hours**: a folded section under the people with their movements of the day — arrivals home, departures, arrivals in and departures from a zone, with the time — read from the history when unfolded; it folds back on a click elsewhere
 - Click a person or a battery to open its more-info dialog
@@ -187,6 +187,12 @@ Nobody home: every window is dark, the cat asleep in front of the house:
 |---|---|
 | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/anim-away.gif" alt="nobody home animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/anim-away-dark.gif" alt="nobody home animation, dark theme" width="400"> |
 
+Presence unknown: a shadow at the window, with a question mark when unknown, a crossed-out signal when unavailable:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/anim-unknown.gif" alt="unknown presence animation" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/anim-unknown-dark.gif" alt="unknown presence animation, dark theme" width="400"> |
+
 Night picture: the stars twinkle in the window, the lamp lights the room:
 
 | Light | Dark |
@@ -204,7 +210,7 @@ Night picture: the stars twinkle in the window, the lamp lights the room:
 
 ## How it works
 
-- **State**: `home` is at home, `not_home` is away, `unknown` / `unavailable` is unknown, any other state is the name of the zone the person is in.
+- **State**: `home` is at home, `not_home` is away, `unknown` is unknown and `unavailable` is unavailable (both counted as unknown in the header), any other state is the name of the zone the person is in.
 - **Since**: the `last_changed` time of the person entity.
 - **Distance**: the person's Proximity distance sensor when there is one, else the great-circle distance between the person's `latitude` / `longitude` and `zone.home`.
 - **Direction of travel**: the [Proximity](https://www.home-assistant.io/integrations/proximity/) integration creates, for each person it tracks, a direction of travel sensor and a distance sensor (`sensor.<proximity>_<person>_direction_of_travel` and `sensor.<proximity>_<person>_distance` in English). The card finds them in the entity registry (platform `proximity`, whatever the language of their names), matching the person's id or name in their entity id; `proximity_direction` / `proximity_distance` on a person set them by hand. `towards` shows as arriving, `away_from` as leaving, `stationary` as stationary; `arrived` and `unknown` show nothing. With several proximities for one person, the first one found is used: set the sensors by hand to choose.

@@ -156,6 +156,9 @@ export const distanceKm = (st) => {
 
 export const ORDER = { home: 0, zone: 1, away: 2, unknown: 3 };
 
+// How a person is shown: their kind, "unavailable" apart from "unknown".
+export const lookOf = (p) => (p.unavailable ? "unavailable" : p.kind);
+
 /** What the card shows for one person. */
 export const personInfo = (hass, item, now = Date.now()) => {
   const st = hass.states[item.entity];
@@ -182,6 +185,8 @@ export const personInfo = (hass, item, now = Date.now()) => {
     name: String(item.name || a.friendly_name || item.entity.split(".")[1]),
     picture: item.picture || a.entity_picture || null,
     kind,
+    // Unknown as well, but told apart on screen: the entity itself is not available.
+    unavailable: state === "unavailable",
     zone: kind === "zone" ? state : null,
     since: Number.isFinite(changed) ? Math.max(0, Math.floor((now - changed) / 1000)) : null,
     km,

@@ -1,6 +1,10 @@
 # Changelog
 
-## 1.16.1 - 2026-12-26
+## 1.17.0 - 2026-12-26
+
+### Features
+- **A shadow at the window** of whoever's presence is unknown, in place of the drawn curtains that looked like someone away: orange with a question mark in a dimly lit room when `unknown`, blue grey with a crossed-out signal in a cold room when `unavailable`.
+- **Unavailable is told apart from unknown** on the people's rows and avatars, with its own label, icon and color. The header's summary keeps both under "Unknown".
 
 ### Fixes
 - **People whose presence is unknown are no longer counted as away in the header** (#83): a person `unknown` or `unavailable` was listed among the people away, and the card said "Nobody home" when nobody's presence was known. The subtitle now tells them apart ("Unknown: Alex · Away: Sam"), as do the pill's tooltip and the mini card's summary ("1 of 3 at home · Unknown: 1"); when everyone's presence is unknown, the header says "Presence unknown" and the pill "?/2". "Nobody home" shows only when everyone is known to be out.

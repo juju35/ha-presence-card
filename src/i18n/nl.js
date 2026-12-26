@@ -4,6 +4,7 @@ export default {
   home: "Thuis",
   away: "Afwezig",
   unknown: "Onbekend",
+  unavailable: "Niet beschikbaar",
   at_home: "{n} van {total} thuis",
   away_names: "Weg: {names}",
   unknown_names: "Onbekend: {names}",

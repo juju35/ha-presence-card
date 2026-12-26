@@ -4,6 +4,7 @@ export default {
   home: "Otthon",
   away: "Távol",
   unknown: "Ismeretlen",
+  unavailable: "Nem elérhető",
   at_home: "{total} közül {n} otthon",
   away_names: "Távol: {names}",
   unknown_names: "Ismeretlen: {names}",

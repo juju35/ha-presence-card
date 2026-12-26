@@ -4,6 +4,7 @@ export default {
   home: "Kod kuće",
   away: "Odsutan",
   unknown: "Nepoznato",
+  unavailable: "Nedostupno",
   at_home: "{n} od {total} kod kuće",
   away_names: "Odsutni: {names}",
   unknown_names: "Nepoznato: {names}",

@@ -4,6 +4,7 @@ export default {
   home: "Acasă",
   away: "Plecat",
   unknown: "Necunoscut",
+  unavailable: "Indisponibil",
   at_home: "{n} din {total} acasă",
   away_names: "Plecați: {names}",
   unknown_names: "Necunoscut: {names}",

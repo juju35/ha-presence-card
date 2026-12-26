@@ -4,6 +4,7 @@ export default {
   home: "En casa",
   away: "Fuera",
   unknown: "Desconocido",
+  unavailable: "No disponible",
   at_home: "{n} de {total} en casa",
   away_names: "Fuera: {names}",
   unknown_names: "Desconocido: {names}",

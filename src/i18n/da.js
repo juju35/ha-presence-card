@@ -4,6 +4,7 @@ export default {
   home: "Hjemme",
   away: "Ude",
   unknown: "Ukendt",
+  unavailable: "Utilgængelig",
   at_home: "{n} af {total} hjemme",
   away_names: "Ude: {names}",
   unknown_names: "Ukendt: {names}",

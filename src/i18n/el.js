@@ -4,6 +4,7 @@ export default {
   home: "Σπίτι",
   away: "Εκτός",
   unknown: "Άγνωστο",
+  unavailable: "Μη διαθέσιμο",
   at_home: "{n} από {total} στο σπίτι",
   away_names: "Εκτός: {names}",
   unknown_names: "Άγνωστο: {names}",

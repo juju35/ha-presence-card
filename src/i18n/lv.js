@@ -4,6 +4,7 @@ export default {
   home: "Mājās",
   away: "Prom",
   unknown: "Nezināms",
+  unavailable: "Nav pieejams",
   at_home: "Mājās: {n} no {total}",
   away_names: "Prom: {names}",
   unknown_names: "Nezināms: {names}",

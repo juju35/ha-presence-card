@@ -4,6 +4,7 @@ export default {
   home: "W domu",
   away: "Poza domem",
   unknown: "Nieznany",
+  unavailable: "Niedostępny",
   at_home: "W domu: {n} z {total}",
   away_names: "Poza domem: {names}",
   unknown_names: "Nieznany: {names}",

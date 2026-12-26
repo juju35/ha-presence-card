@@ -4,6 +4,7 @@ export default {
   home: "Doma",
   away: "Preč",
   unknown: "Neznámy",
+  unavailable: "Nedostupný",
   at_home: "Doma: {n} z {total}",
   away_names: "Mimo domu: {names}",
   unknown_names: "Neznámy: {names}",
