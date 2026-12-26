@@ -29,8 +29,9 @@ export const BANNER_STYLE = `
   .banner .name { font-size: 18px; font-weight: 500; }
   /* A long summary ("Nikogo nie ma w domu") wraps between words on a narrow card rather than being cut. */
   .banner .sub { font-size: 13px; line-height: 16px; color: #3f4b5b; white-space: normal; }
-  /* Three lines at most, all that the banner holds above its lawn: the rest of a long list of people is in its tooltip. */
-  .banner .titles:not(.below) > .sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
+  /* Three lines at most, all that the banner holds above its lawn: the rest of a long list of people is in its tooltip.
+     Less specific than the rule of show_subtitle: false, which hides it. */
+  .banner :not(.below) > .sub { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
   .banner.night .sub { color: #c3ccda; }
   .banner .titles { flex: 1 1 0; min-width: 0; }
   .banner .chip.st { color: color-mix(in srgb, var(--c) 45%, #0d2a45); background: color-mix(in srgb, var(--c) 18%, rgba(255,255,255,.78)); }

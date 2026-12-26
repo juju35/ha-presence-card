@@ -306,6 +306,17 @@ for (const [type, widths] of [
           });
         }
 
+for (const type of ["presence-card", "presence-mini-card"])
+  for (const illustration of [true, false])
+    test(`${type}, illustration ${illustration}: show_title and show_subtitle hide them`, async (t) => {
+      if (skip) return t.skip(skip);
+      const shown = (el) => [".name", ".sub"].map((q) => getComputedStyle(el.shadowRoot.querySelector(`.titles ${q}`)).display !== "none");
+      const read = (config) => inPage({ type, width: 380, lang: "en", theme: "light", config: { illustration, ...config } }, shown);
+      assert.deepEqual(await read({}), [true, true]);
+      assert.deepEqual(await read({ show_subtitle: false }), [true, false]);
+      assert.deepEqual(await read({ show_title: false }), [false, true]);
+    });
+
 // The illustrated header with people away and unknown: the subtitle stays on the banner, above its lawn, and when it
 // is cut it still starts with who is unknown.
 for (const type of ["presence-card", "presence-mini-card"])
