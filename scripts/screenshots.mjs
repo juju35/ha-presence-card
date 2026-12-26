@@ -175,11 +175,16 @@ for (const s of shots) {
 const FPS = 15;
 const LOOP = 6000;
 const away = Object.fromEntries(Object.entries(states).map(([id, st]) => [id, id.startsWith("person.") ? { ...st, state: "not_home" } : st]));
+// One at home, one away, one unknown, one unavailable.
+const UNKNOWN = { "person.sam": "unknown", "person.robin": "unavailable" };
+const unknown = Object.fromEntries(Object.entries(states).map(([id, st]) => [id, UNKNOWN[id] ? { ...st, state: UNKNOWN[id] } : st]));
 const GIFS = [
   // Somebody home: someone walks in through the door, the cloud drifts.
   { name: "anim-home", config: { illustration_theme: "day" } },
   // Nobody home: someone walks away from the house, the windows dark and no car.
   { name: "anim-away", config: { illustration_theme: "day" }, states: away },
+  // Presence unknown or unavailable: a shadow at the window.
+  { name: "anim-unknown", config: {}, states: unknown },
   // Night picture: the stars twinkle.
   { name: "anim-night", config: { illustration_theme: "night" } },
 ];

@@ -25,7 +25,7 @@ export const catSvg = (k, x, asleep) => {
 export const badgeSvg = (x, y, ic, c, k) =>
   dotSvg(x, y, 10.5, c, `stroke="${k("#ffffff", "#1b2235")}" stroke-width="2"`) + glyphSvg(ic, x - 6.8, y - 6.8, 13.6, "#fff");
 
-const STATES = { zone: "#0a84d6", back: "#2e9e44", unknown: "#f59e0b" };
+const STATES = { zone: "#0a84d6", back: "#2e9e44" };
 const clipped = (x, y, w, h, rx, svg) => {
   const id = nextId();
   return `<clipPath id="${id}">${rectSvg(x, y, w, h, "#fff", rx)}</clipPath><g clip-path="url(#${id})">${svg}</g>`;
@@ -45,7 +45,32 @@ const flowersSvg = (x, w, k) => {
     rectSvg(x - w / 2 - 1, 71.4, w + 2, 5.4, k("#a8653c", "#6e4530"), 1.4) + rectSvg(x - w / 2 - 1, 71.4, w + 2, 1.5, k("#c98352", "#8a5a3f"), 0.7) + pathSvg(`M${x - w / 2 + 3} 74.800h${w - 6}`, "none", k("#8a4f2d", "#523322"), 0.7);
 };
 
-// One window: lit, its curtains open on whoever is home; dark, its curtains drawn, for whoever is not.
+// Curtains open on the room, held by their ties, on their rail.
+const openCurtains = (l, w, curtain, fold, tie, rail) => {
+  const side = (d) => {
+    const e = d < 0 ? l : l + w;
+    return pathSvg(`M${e} ${TOP}h${-d * 8}q${d * 0.500} 15 ${d * 5} 22q${d * 2} 8 ${d * 1.500} 25h${d * 1.500}Z`, curtain) + pathSvg(`M${e - d * 5.400} ${TOP + 1}q0 13 ${d * 3.600} 20M${e - d * 2.600} ${TOP + 1}q-.2 12 ${d * 1.300} 18`, "none", fold, 0.8) + pathSvg(`M${e - d * 3.600} ${TOP + 22}h${d * 4}`, "none", tie, 1.6);
+  };
+  return side(-1) + side(1) + pathSvg(`M${l} ${TOP + 1}h${w}`, "none", rail, 1.6);
+};
+
+// Whoever may be there or not: their shadow, a sign in place of the face. Unknown, orange in a dim light; unavailable,
+// blue grey in a cold room. The colours are [day, night].
+const SHADOWS = {
+  unknown: { room: ["#e8cfa0", "#6a5a48"], shadow: ["#b45309", "#b45309"], light: ["#fff3cf", "#ffd98a"] },
+  unavailable: { room: ["#a9b8c8", "#26334f"], shadow: ["#5a6d84", "#6379a6"] },
+};
+const shadowSvg = (k, l, w, x, z, q) => {
+  const { room, shadow, light } = SHADOWS[q.state];
+  const curtain = k("#dfe6ee", "#3d4d6d");
+  const fold = mixHex(curtain, "#1b2a45", 0.3);
+  const person = personSvg(x, TOP + 20, z, q.figure).replace("data-figure", "data-shadow").replace(/#[0-9a-f]{6}\b/gi, k(...shadow));
+  const size = 19.5 * z;
+  return rectSvg(l, TOP, w, HEIGHT, k(...room)) + (light ? glowSvg(x, TOP + 14, w * 0.7, k(...light), k(0.8, 0.5)) : "") + person +
+    glyphSvg(q.badge, x - size / 2, TOP + 20.5 - size / 2, size, "#ffffff") + openCurtains(l, w, curtain, fold, fold, k("#7d8ea3", "#59688a"));
+};
+
+// One window: lit, its curtains open on whoever is home; dark, its curtains drawn, for whoever is not; a shadow when unknown.
 const windowSvg = (k, x, w, z, q, shutters) => {
   const l = x - w / 2;
   const home = q.state === "home";
@@ -65,12 +90,9 @@ const windowSvg = (k, x, w, z, q, shutters) => {
     const p = PEOPLE_FIGURES[q.figure];
     const paper = k(p.paper[0], p.paper[1]);
     const stripes = pathSvg(seq(Math.ceil(w / 6)).map((i) => `M${l + 3 + i * 6} ${TOP}V${TOP + HEIGHT}`).join(""), "none", mixHex(paper, "#ffffff", 0.35), 1.6);
-    const side = (d) => {
-      const e = d < 0 ? l : l + w;
-      return pathSvg(`M${e} ${TOP}h${-d * 8}q${d * 0.500} 15 ${d * 5} 22q${d * 2} 8 ${d * 1.500} 25h${d * 1.500}Z`, curtain) + pathSvg(`M${e - d * 5.400} ${TOP + 1}q0 13 ${d * 3.600} 20M${e - d * 2.600} ${TOP + 1}q-.2 12 ${d * 1.300} 18`, "none", fold, 0.8) + pathSvg(`M${e - d * 3.600} ${TOP + 22}h${d * 4}`, "none", k("#e0913c", "#c98034"), 1.6);
-    };
-    inside = rectSvg(l, TOP, w, HEIGHT, paper) + stripes + glowSvg(x, TOP + 12, w * 0.8, k("#fff6d0", "#fff0b8"), k(0.75, 0.7)) + personSvg(x, TOP + 20, z, q.figure) + side(-1) + side(1) +
-      pathSvg(`M${l} ${TOP + 1}h${w}`, "none", "#a9713f", 1.6);
+    inside = rectSvg(l, TOP, w, HEIGHT, paper) + stripes + glowSvg(x, TOP + 12, w * 0.8, k("#fff6d0", "#fff0b8"), k(0.75, 0.7)) + personSvg(x, TOP + 20, z, q.figure) + openCurtains(l, w, curtain, fold, k("#e0913c", "#c98034"), "#a9713f");
+  } else if (SHADOWS[q.state]) {
+    inside = shadowSvg(k, l, w, x, z, q);
   } else {
     const n = Math.round(w / 5);
     const folds = seq(1, n).map((i) => `M${l + (w * i) / n} ${TOP + 3}q${i % 2 ? 0.9 : -0.9} 20 0 ${HEIGHT}`).join("");
@@ -82,8 +104,8 @@ const windowSvg = (k, x, w, z, q, shutters) => {
   o += clipped(l, TOP, w, HEIGHT, 1.4, inside);
   if (home) return o + flowersSvg(x, w, k);
   o += rectSvg(l - 3.6, TOP + HEIGHT + 1, w + 7.2, 3, trim, 1, `stroke="${shade}" stroke-width=".5"`);
-  if (q.badge) {
-    o += dotSvg(x, TOP + 24, 13, STATES[q.state], 'opacity=".28"') + badgeSvg(x, TOP + 24, q.badge, q.state === "unknown" ? "#b45309" : STATES[q.state], k);
+  if (STATES[q.state]) {
+    o += dotSvg(x, TOP + 24, 13, STATES[q.state], 'opacity=".28"') + badgeSvg(x, TOP + 24, q.badge, STATES[q.state], k);
   }
   return o;
 };

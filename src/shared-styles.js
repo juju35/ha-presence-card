@@ -5,11 +5,11 @@ import { ICONS } from "./core.js";
 import { avatarColor, cssUrl, esc, initials, logo, svgIcon, t } from "./helpers.js";
 import { figuresOf, presenceScene } from "./banner-scene.js";
 import { isNight } from "./illustrated-header.js";
-import { batteriesByDevice, fireMoreInfo, listPeople, morph, normalize, personInfo, proximityOf, sameSig, sortPeople, trackersOf } from "./people.js";
+import { batteriesByDevice, fireMoreInfo, listPeople, lookOf, morph, normalize, personInfo, proximityOf, sameSig, sortPeople, trackersOf } from "./people.js";
 
 export const BASE_STYLE = `
   :host { display: block; --pr-accent: #5b6cf0; --pr-home: var(--success-color, #43a047); --pr-zone: var(--info-color, #039be5);
-          --pr-away: var(--secondary-text-color, #727272); --pr-unknown: var(--warning-color, #ffa600);
+          --pr-away: var(--secondary-text-color, #727272); --pr-unknown: var(--warning-color, #ffa600); --pr-unavailable: #8a9bb0;
           --pr-ok: var(--success-color, #43a047); --pr-warn: var(--warning-color, #ffa600); --pr-crit: var(--error-color, #db4437); }
   ha-card { overflow: hidden; }
   .icon { width: 18px; height: 18px; fill: currentColor; flex: none; }
@@ -19,6 +19,7 @@ export const BASE_STYLE = `
   /* A state color is kept for backgrounds, dots, borders and icons; a text in that color is mixed with the
      primary text color (darker in a light theme, lighter in a dark one) to stay readable (WCAG AA 4.5:1). */
   .home { --c: var(--pr-home); } .zone { --c: var(--pr-zone); } .away { --c: var(--pr-away); } .unknown { --c: var(--pr-unknown); }
+  .unavailable { --c: var(--pr-unavailable); }
   .ok { --b: var(--pr-ok); } .warn { --b: var(--pr-warn); } .crit { --b: var(--pr-crit); }
   .chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 8px; border-radius: 12px; font-size: 11px; font-weight: 500;
           background: color-mix(in srgb, var(--c, var(--pr-home)) 15%, transparent);
@@ -59,8 +60,8 @@ export const BASE_STYLE = `
                  background: var(--bg, var(--pr-accent)) center / cover no-repeat; display: grid; place-items: center;
                  color: #fff; font-weight: 600; font-size: calc(var(--size, 40px) * .36); transition: border-color .4s ease, filter .4s ease; }
   /* Away or unknown: a faded photo; initials are only desaturated, so that they stay readable. */
-  .avatar.away .pic, .avatar.unknown .pic { filter: grayscale(.85); }
-  .avatar.away .pic.photo, .avatar.unknown .pic.photo { filter: grayscale(.85) opacity(.75); }
+  .avatar:is(.away, .unknown, .unavailable) .pic { filter: grayscale(.85); }
+  .avatar:is(.away, .unknown, .unavailable) .pic.photo { filter: grayscale(.85) opacity(.75); }
   .avatar .badge { position: absolute; right: -3px; bottom: -3px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center;
                    background: var(--c); color: #212121;
                    box-shadow: 0 0 0 2px var(--ha-card-background, var(--card-background-color, #fff)); }
@@ -78,7 +79,7 @@ export const BASE_STYLE = `
 // A click inside a dialog (more-info opened from the card, say) is not a click outside the card.
 export const inDialog = (ev) => ev.composedPath().some((n) => ["ha-more-info-dialog", "ha-dialog", "dialog"].includes(n.localName));
 
-export const BADGE = { home: ICONS.home, zone: ICONS.zone, away: ICONS.away, unknown: ICONS.unknown };
+export const BADGE = { home: ICONS.home, zone: ICONS.zone, away: ICONS.away, unknown: ICONS.unknown, unavailable: ICONS.unavailable };
 
 // "A click elsewhere" is caught on the pointer, not only on the click event: on iOS (Safari and the companion app)
 // a tap on something that is not clickable (the background, an empty spot, a card with no action) sends no click to
@@ -264,6 +265,7 @@ export class PresenceBase extends HTMLElement {
       const chip = t.querySelector(".trow > .chip");
       t.classList.remove("below", "dot-only");
       if (!chip?.getClientRects().length) continue;
+      for (const sub of t.querySelectorAll(".sub")) sub.title = sub.scrollHeight > sub.clientHeight + 1 ? sub.textContent.trim() : "";
       const row = chip.parentElement;
       const name = row.querySelector(".name");
       const fits = () => {
@@ -297,23 +299,36 @@ export class PresenceBase extends HTMLElement {
     return { all, people: sortPeople(all.filter((p) => !p.missing), this._config.sort) };
   }
 
+  // The names of the people at home, out (away or in a zone) and of unknown presence, neither at home nor out.
+  _groups(people) {
+    const names = (...kinds) => people.filter((p) => kinds.includes(p.kind)).map((p) => p.name);
+    return { home: names("home"), out: names("away", "zone"), unknown: names("unknown") };
+  }
+
+  // The house in a few words, and the pill's count at home. "Nobody home" only when everyone is known to be out.
   _summary(people) {
-    const n = people.filter((p) => p.kind === "home").length;
-    if (people.length > 1 && n === people.length) return { n, text: this._t("all_home") };
-    if (n === 0) return { n, text: this._t("nobody_home") };
-    return { n, text: this._t("at_home").replace("{n}", n).replace("{total}", people.length) };
+    const total = people.length;
+    const { home, out, unknown } = this._groups(people);
+    if (unknown.length === total) return { count: `?/${total}`, text: this._t("all_unknown") };
+    const count = `${home.length}/${total}`;
+    if (total > 1 && home.length === total) return { count, text: this._t("all_home") };
+    if (out.length === total) return { count, text: this._t("nobody_home") };
+    const text = this._t("at_home").replace("{n}", home.length).replace("{total}", total);
+    return { count, text: unknown.length ? `${text} · ${this._t("unknown_names").replace("{names}", unknown.length)}` : text };
   }
 
-  // The header's subtitle beside the count pill ("2/4"): who is away, rather than the count again; everyone home or
-  // nobody home as the summary says it.
+  // The header's subtitle beside the count pill ("2/4"): whose presence is unknown, first as a long line is cut at its
+  // end, and who is out, rather than the count again; everyone in the same case as the summary says it.
   _subtitle(people) {
-    const { n, text } = this._summary(people);
-    if (n === 0 || n === people.length) return text;
-    const away = people.filter((p) => p.kind !== "home").map((p) => p.name);
-    return this._t("away_names").replace("{names}", away.join(", "));
+    const { home, out, unknown } = this._groups(people);
+    if ([home, out, unknown].some((names) => names.length === people.length)) return this._summary(people).text;
+    return [["unknown_names", unknown], ["away_names", out]]
+      .filter(([, names]) => names.length)
+      .map(([key, names]) => this._t(key).replace("{names}", () => names.join(", ")))
+      .join(" · ");
   }
 
-  // The house's status, for the header icon's color: someone home, else someone in a zone, else someone unknown,
+  // The house's status, for the color of the header's icon and count: someone home, else someone in a zone, else someone unknown,
   // else nobody (grey).
   _status(people) {
     for (const kind of ["home", "zone", "unknown"]) if (people.some((p) => p.kind === kind)) return kind;
@@ -326,11 +341,11 @@ export class PresenceBase extends HTMLElement {
 
   // The illustrated header: the house with everyone in it, in the order of the configuration, the round mdi:home icon and the title at its left.
   _banner(people) {
-    const { n, text } = this._summary(people);
+    const { count, text } = this._summary(people);
     const title = esc(this._config.title || this._t("title"));
     const status = this._status(people);
     // The status pill: a dot in the header icon's colour and the count at home, the summary in its title.
-    const pill = `<span class="chip st ${status}" role="img" title="${esc(text)}" aria-label="${esc(text)}"><span class="dot"></span><span class="txt">${n}/${people.length}</span></span>`;
+    const pill = `<span class="chip st ${status}" role="img" title="${esc(text)}" aria-label="${esc(text)}"><span class="dot"></span><span class="txt">${count}</span></span>`;
     const night = isNight(this._hass, this._config);
     return `<div class="banner${night ? " night" : ""}">${presenceScene(figuresOf(this._hass, this._items(), people), night)}<div class="htext">
         <div class="logo ${status}" role="img" aria-label="${esc(this._t("title"))}">${svgIcon(ICONS.home)}</div>
@@ -340,12 +355,13 @@ export class PresenceBase extends HTMLElement {
 
   _header(people) {
     if (this._illustrated()) return this._banner(people);
-    const { n, text } = this._summary(people);
+    const { count, text } = this._summary(people);
+    const status = this._status(people);
     return `
       <div class="header">
-        ${logo(this._t("title"), this._status(people))}
+        ${logo(this._t("title"), status)}
         <div class="titles">
-          <div class="trow"><div class="name">${esc(this._config.title || this._t("title"))}</div><span class="chip ${n ? "home" : "away"}" role="img" title="${esc(text)}" aria-label="${esc(text)}">${svgIcon(ICONS.home)}<span class="txt">${n}/${people.length}</span></span></div>
+          <div class="trow"><div class="name">${esc(this._config.title || this._t("title"))}</div><span class="chip ${status}" role="img" title="${esc(text)}" aria-label="${esc(text)}">${svgIcon(ICONS.home)}<span class="txt">${count}</span></span></div>
           <div class="sub">${esc(this._subtitle(people))}</div>
         </div>
         ${this._zoomButton()}
@@ -359,14 +375,14 @@ export class PresenceBase extends HTMLElement {
 
   _avatar(p, size) {
     const bg = p.picture ? `--bg:url('${cssUrl(p.picture)}');` : `--bg:${avatarColor(p.id)};`;
-    return `<div class="avatar ${p.kind}" style="--size:${size}px" aria-hidden="true">
+    return `<div class="avatar ${lookOf(p)}" style="--size:${size}px" aria-hidden="true">
       <div class="pic${p.picture ? " photo" : ""}" style="${bg}">${p.picture ? "" : esc(initials(p.name))}</div>
-      <span class="badge">${svgIcon(BADGE[p.kind])}</span>
+      <span class="badge">${svgIcon(BADGE[lookOf(p)])}</span>
     </div>`;
   }
 
   _place(p) {
-    return p.kind === "zone" ? p.zone : this._t(p.kind);
+    return p.kind === "zone" ? p.zone : this._t(lookOf(p));
   }
 
   // Direction of travel from the Proximity sensors ("Arriving"), or "" when unknown or hidden.

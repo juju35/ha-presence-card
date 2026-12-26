@@ -196,6 +196,42 @@ test("the subtitle names who is away beside the count pill, instead of repeating
   assert.equal(sub(render(PresenceCard, {}, none)), "Nobody home");
 });
 
+test("people whose presence is unknown are told apart from the people away in the header (#83)", () => {
+  const house = (...list) => ({ ...HOME, ...Object.fromEntries(list.map((s, i) => [`person.${"abc"[i]}`, person("abc"[i], s)])) });
+  const read = (Cls, states, config = {}) => {
+    const html = render(Cls, config, states);
+    return [html.match(/<div class="sub">(?:<span[^>]*>)?(?:<span class="dot"><\/span>)?([^<]*)</)[1], html.match(/<span class="txt">([^<]*\/\d)</)?.[1], html.match(/class="chip[^>]*title="([^"]*)"/)?.[1]];
+  };
+  for (const [states, ...expected] of [
+    [["home", "unknown"], "Unknown: B", "1/2", "1 of 2 at home · Unknown: 1"],
+    [["home", "not_home", "unavailable"], "Unknown: C · Away: B", "1/3", "1 of 3 at home · Unknown: 1"],
+    [["not_home", "Work", "unknown"], "Unknown: C · Away: B, A", "0/3", "0 of 3 at home · Unknown: 1"],
+    [["unknown", "unavailable"], "Presence unknown", "?/2", "Presence unknown"],
+    [["unavailable"], "Presence unknown", "?/1", "Presence unknown"],
+    [["not_home", "Work"], "Nobody home", "0/2", "Nobody home"],
+  ]) {
+    for (const config of [{}, { illustration: false }]) assert.deepEqual(read(PresenceCard, house(...states), config), expected, states.join());
+    assert.deepEqual(read(PresenceMiniCard, house(...states)), expected, states.join());
+    // The classic mini card has the summary under its title, no pill.
+    assert.equal(read(PresenceMiniCard, house(...states), { illustration: false })[0], expected[2], states.join());
+  }
+  // The classic header's count has the color of its house icon.
+  assert.match(render(PresenceCard, { illustration: false }, house("Work", "unknown")), /class="logo zone"[\s\S]*class="chip zone"/);
+  assert.match(render(PresenceMiniCard, { illustration: false }, house("Work", "unknown")), /class="logo zone"[\s\S]*class="st zone"/);
+  assert.match(render(PresenceCard, { illustration: false }, house("not_home", "unknown")), /class="chip unknown"/);
+  assert.match(render(PresenceMiniCard, { illustration: false }, house("unknown", "unknown")), /class="st unknown"/);
+  assert.match(render(PresenceMiniCard, { illustration: false }, house("not_home", "not_home")), /class="st away"/);
+});
+
+test("an unavailable person is told apart from an unknown one on their row and avatar, not in the summary", () => {
+  const states = { ...HOME, "person.a": person("a", "unknown"), "person.b": person("b", "unavailable") };
+  const full = render(PresenceCard, {}, states);
+  assert.match(full, /class="person clickable unknown"[\s\S]*?class="avatar unknown"[\s\S]*?title="Unknown"/);
+  assert.match(full, /class="person clickable unavailable"[\s\S]*?class="avatar unavailable"[\s\S]*?title="Unavailable"/);
+  assert.match(full, /Presence unknown/);
+  assert.match(render(PresenceMiniCard, {}, states), /title="B · Unavailable"/);
+});
+
 test("show_away: false hides people away, a missing person is reported", () => {
   const states = { "person.a": person("a", "home"), "person.b": person("b", "not_home") };
   assert.doesNotMatch(render(PresenceCard, { show_away: false }, states), /data-entity="person\.b"/);
@@ -811,7 +847,7 @@ test("illustrated header: a window for everyone, lit with them at it when home, 
 
 test("illustrated header: in a zone, on the way back, unknown; clean markup with ids of its own", () => {
   for (const night of ["day", "night"]) {
-    const drawn = ["home", "not_home", "Work", "unavailable"].map((state) => {
+    const drawn = ["home", "not_home", "Work", "unknown", "unavailable"].map((state) => {
       const html = render(PresenceCard, { illustration_theme: night }, { ...HOME, "person.a": person("a", state), "person.b": person("b", "home") });
       const art = html.slice(html.indexOf('<svg class="pr-walls"'), html.indexOf('<div class="htext">'));
       assert.doesNotMatch(art, /undefined|NaN|null/, state);
@@ -820,9 +856,15 @@ test("illustrated header: in a zone, on the way back, unknown; clean markup with
       for (const [, ref] of art.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(ref), `${state}: ${ref}`);
       return art;
     });
-    assert.equal(new Set(drawn).size, 4);
+    assert.equal(new Set(drawn).size, 5);
     assert.match(drawn[2], /#0a84d6/);
-    assert.match(drawn[3], /#f59e0b/);
+    // The shadow of the person, the sign of the state on it: nobody else's window has one.
+    for (const [i, color] of [[3, "#b45309"], [4, night === "day" ? "#5a6d84" : "#6379a6"]]) {
+      assert.equal(drawn[i].match(/data-shadow="man"/g).length, 1);
+      assert.match(drawn[i], new RegExp(color));
+      assert.equal(drawn[i].match(/data-figure=/g).length, 1, "only the person at home has a face");
+    }
+    for (const i of [0, 1, 2]) assert.doesNotMatch(drawn[i], /data-shadow/);
   }
 });
 

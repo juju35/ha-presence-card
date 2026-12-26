@@ -4,7 +4,7 @@
 import { ICONS } from "./core.js";
 import { esc, fmtDistance, fmtDuration, hour12Of, intlLang, level, svgIcon } from "./helpers.js";
 import { BANNER_STYLE } from "./illustrated-header.js";
-import { MOVES_HOURS, historyEvents, movesFrom } from "./people.js";
+import { MOVES_HOURS, historyEvents, lookOf, movesFrom } from "./people.js";
 import { BASE_STYLE, PresenceBase, inDialog, watchOutside } from "./shared-styles.js";
 
 export const FULL_STYLE = `
@@ -251,7 +251,7 @@ export class PresenceCard extends PresenceBase {
     const sinceText = p.since === null ? "" : p.since < 60 ? tr("just_now") : `${tr("for")} ${fmtDuration(p.since, tr).replace(/(\d) /g, "$1\u00a0")}`;
     const since = c.show_since !== false && p.since !== null ? `<span class="since">${esc(sinceText)}</span>` : "";
     const place = this._place(p);
-    return `<div class="person clickable ${p.kind}" data-key="${esc(p.id)}" data-entity="${esc(p.id)}">
+    return `<div class="person clickable ${lookOf(p)}" data-key="${esc(p.id)}" data-entity="${esc(p.id)}">
       <div class="main" role="button" tabindex="0" data-entity="${esc(p.id)}">
         ${this._avatar(p, 40)}
         <div class="who">

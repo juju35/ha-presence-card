@@ -249,6 +249,14 @@ const unavailable = () => {
   for (const k of Object.keys(s)) if (/^(person|device_tracker)\./.test(k)) s[k] = { ...s[k], state: "unavailable" };
   return s;
 };
+// Someone home, the others away, in a zone or unknown, with long names: the longest subtitle.
+const mixed = () => {
+  const s = Object.fromEntries(Object.entries(structuredClone(MOCK)).filter(([k]) => !k.startsWith("person.")));
+  for (const [i, [name, state]] of [["Alexandre", "home"], ["Charlotte", "not_home"], ["Sam", "Work"], ["Juliette", "unknown"], ["Maximilien", "unavailable"]].entries())
+    s[`person.p${i}`] = { entity_id: `person.p${i}`, state, last_changed: new Date().toISOString(), attributes: { friendly_name: name } };
+  return s;
+};
+const STATES = { normal: () => MOCK, unavailable, mixed };
 const fit = (el) => {
   const root = el.shadowRoot;
   const card = root.querySelector("ha-card").getBoundingClientRect();
@@ -289,14 +297,44 @@ for (const [type, widths] of [
   for (const width of widths)
     for (const lang of ["en", "pl", "sr-Latn", "uk", "hu", "el"])
       for (const theme of ["light", "dark"])
-        for (const state of ["normal", "unavailable"]) {
+        for (const state of ["normal", "unavailable", "mixed"]) {
           test(`${type} ${lang} ${theme} ${state} at ${width}px: nothing out of the card, no value cut`, async (t) => {
             if (skip) return t.skip(skip);
-            const states = state === "normal" ? MOCK : unavailable();
+            const states = STATES[state]();
             const r = await inPage({ type, width, lang, theme, states }, fit);
             assert.deepEqual(r, { out: [], title: true, cut: [] });
           });
         }
+
+for (const type of ["presence-card", "presence-mini-card"])
+  for (const illustration of [true, false])
+    test(`${type}, illustration ${illustration}: show_title and show_subtitle hide them`, async (t) => {
+      if (skip) return t.skip(skip);
+      const shown = (el) => [".name", ".sub"].map((q) => getComputedStyle(el.shadowRoot.querySelector(`.titles ${q}`)).display !== "none");
+      const read = (config) => inPage({ type, width: 380, lang: "en", theme: "light", config: { illustration, ...config } }, shown);
+      assert.deepEqual(await read({}), [true, true]);
+      assert.deepEqual(await read({ show_subtitle: false }), [true, false]);
+      assert.deepEqual(await read({ show_title: false }), [false, true]);
+    });
+
+// The illustrated header with people away and unknown: the subtitle stays on the banner, above its lawn, and when it
+// is cut it still starts with who is unknown.
+for (const type of ["presence-card", "presence-mini-card"])
+  for (const lang of ["en", "pl", "uk", "hu", "el"])
+    for (const width of [234, 300, 380, 480])
+      test(`${type} ${lang} mixed at ${width}px: the subtitle stays on the banner, the unknown first`, async (t) => {
+        if (skip) return t.skip(skip);
+        const r = await inPage({ type, width, lang, theme: "light", states: mixed() }, (el) => {
+          const box = (q) => el.shadowRoot.querySelector(q).getBoundingClientRect();
+          return { top: box(".titles").top - box(".banner").top, bottom: box(".banner").bottom - 10 - box(".titles").bottom, sub: el.shadowRoot.querySelector(".htext .sub").textContent.trim(), ...cut(el.shadowRoot.querySelector(".htext .sub")) };
+          function cut(n) {
+            return { cut: n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1, title: n.title };
+          }
+        });
+        assert.ok(r.top >= -0.5 && r.bottom >= -0.5, JSON.stringify(r));
+        if (r.cut) assert.equal(r.title, r.sub, "a cut subtitle has its whole text in its tooltip");
+        assert.ok(r.sub.indexOf("Juliette") < r.sub.indexOf("Charlotte"), r.sub);
+      });
 
 // The mini card zoomed in keeps the compact card's cell (6 of 12 columns on a phone, about 156-178 px): the
 // full card's rows must stay readable there too. Nothing leaves the card, the title keeps four characters, no
