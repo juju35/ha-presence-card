@@ -150,7 +150,8 @@ export class PresenceMiniCard extends PresenceCard {
     if (!people.length) return this._noPeople(all);
     const c = this._config;
     const shown = c.show_away === false ? people.filter((p) => p.kind === "home" || p.kind === "zone") : people;
-    const { n, text } = this._summary(people);
+    const { text } = this._summary(people);
+    const status = this._status(people);
     const faces = shown.map(
       (p) => `<div class="face clickable" role="button" tabindex="0" data-key="${esc(p.id)}" data-entity="${esc(p.id)}" title="${esc(
         [p.name, this._place(p), this._direction(p)].filter(Boolean).join(" · ")
@@ -169,10 +170,10 @@ export class PresenceMiniCard extends PresenceCard {
       <ha-card>
         <div class="mini${this._inline ? " row" : ""}${this._tight ? " tight" : ""}">
           <div class="header">
-            ${logo(this._t("title"), this._status(people))}
+            ${logo(this._t("title"), status)}
             <div class="titles">
               <div class="name"><span>${esc(c.title || this._t("title"))}</span></div>
-              <div class="sub"><span class="st ${this._countKind(people, n)}"><span class="dot"></span>${esc(text)}</span></div>
+              <div class="sub"><span class="st ${status}"><span class="dot"></span>${esc(text)}</span></div>
             </div>
             <div class="faces">${faces.join("")}</div>
             ${this._zoomButton()}

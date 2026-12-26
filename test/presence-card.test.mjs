@@ -204,8 +204,8 @@ test("people whose presence is unknown are told apart from the people away in th
   };
   for (const [states, ...expected] of [
     [["home", "unknown"], "Unknown: B", "1/2", "1 of 2 at home · Unknown: 1"],
-    [["home", "not_home", "unavailable"], "Away: B · Unknown: C", "1/3", "1 of 3 at home · Unknown: 1"],
-    [["not_home", "Work", "unknown"], "Away: B, A · Unknown: C", "0/3", "0 of 3 at home · Unknown: 1"],
+    [["home", "not_home", "unavailable"], "Unknown: C · Away: B", "1/3", "1 of 3 at home · Unknown: 1"],
+    [["not_home", "Work", "unknown"], "Unknown: C · Away: B, A", "0/3", "0 of 3 at home · Unknown: 1"],
     [["unknown", "unavailable"], "Presence unknown", "?/2", "Presence unknown"],
     [["unavailable"], "Presence unknown", "?/1", "Presence unknown"],
     [["not_home", "Work"], "Nobody home", "0/2", "Nobody home"],
@@ -215,7 +215,9 @@ test("people whose presence is unknown are told apart from the people away in th
     // The classic mini card has the summary under its title, no pill.
     assert.equal(read(PresenceMiniCard, house(...states), { illustration: false })[0], expected[2], states.join());
   }
-  // The classic header's count is orange when nobody is known to be home but someone's presence is unknown.
+  // The classic header's count has the color of its house icon.
+  assert.match(render(PresenceCard, { illustration: false }, house("Work", "unknown")), /class="logo zone"[\s\S]*class="chip zone"/);
+  assert.match(render(PresenceMiniCard, { illustration: false }, house("Work", "unknown")), /class="logo zone"[\s\S]*class="st zone"/);
   assert.match(render(PresenceCard, { illustration: false }, house("not_home", "unknown")), /class="chip unknown"/);
   assert.match(render(PresenceMiniCard, { illustration: false }, house("unknown", "unknown")), /class="st unknown"/);
   assert.match(render(PresenceMiniCard, { illustration: false }, house("not_home", "not_home")), /class="st away"/);

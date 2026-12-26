@@ -264,6 +264,7 @@ export class PresenceBase extends HTMLElement {
       const chip = t.querySelector(".trow > .chip");
       t.classList.remove("below", "dot-only");
       if (!chip?.getClientRects().length) continue;
+      for (const sub of t.querySelectorAll(".sub")) sub.title = sub.scrollHeight > sub.clientHeight + 1 ? sub.textContent.trim() : "";
       const row = chip.parentElement;
       const name = row.querySelector(".name");
       const fits = () => {
@@ -297,43 +298,40 @@ export class PresenceBase extends HTMLElement {
     return { all, people: sortPeople(all.filter((p) => !p.missing), this._config.sort) };
   }
 
-  // The house in a few words, the count at home and the pill's text. People whose presence is unknown are counted
-  // apart, neither at home nor away: "Nobody home" only when everyone is known to be out.
-  _summary(people) {
-    const total = people.length;
-    const n = people.filter((p) => p.kind === "home").length;
-    const unknown = people.filter((p) => p.kind === "unknown").length;
-    if (unknown === total) return { n, count: `?/${total}`, text: this._t("all_unknown") };
-    const count = `${n}/${total}`;
-    if (total > 1 && n === total) return { n, count, text: this._t("all_home") };
-    if (n === 0 && !unknown) return { n, count, text: this._t("nobody_home") };
-    const home = this._t("at_home").replace("{n}", n).replace("{total}", total);
-    return { n, count, text: unknown ? `${home} · ${this._t("unknown_names").replace("{names}", unknown)}` : home };
+  // The names of the people at home, out (away or in a zone) and of unknown presence, neither at home nor out.
+  _groups(people) {
+    const names = (...kinds) => people.filter((p) => kinds.includes(p.kind)).map((p) => p.name);
+    return { home: names("home"), out: names("away", "zone"), unknown: names("unknown") };
   }
 
-  // The header's subtitle beside the count pill ("2/4"): who is away and whose presence is unknown, rather than the
-  // count again; everyone home, nobody home or everyone unknown as the summary says it.
+  // The house in a few words, and the pill's count at home. "Nobody home" only when everyone is known to be out.
+  _summary(people) {
+    const total = people.length;
+    const { home, out, unknown } = this._groups(people);
+    if (unknown.length === total) return { count: `?/${total}`, text: this._t("all_unknown") };
+    const count = `${home.length}/${total}`;
+    if (total > 1 && home.length === total) return { count, text: this._t("all_home") };
+    if (out.length === total) return { count, text: this._t("nobody_home") };
+    const text = this._t("at_home").replace("{n}", home.length).replace("{total}", total);
+    return { count, text: unknown.length ? `${text} · ${this._t("unknown_names").replace("{names}", unknown.length)}` : text };
+  }
+
+  // The header's subtitle beside the count pill ("2/4"): whose presence is unknown, first as a long line is cut at its
+  // end, and who is out, rather than the count again; everyone in the same case as the summary says it.
   _subtitle(people) {
-    const unknown = people.filter((p) => p.kind === "unknown").map((p) => p.name);
-    const away = people.filter((p) => p.kind === "away" || p.kind === "zone").map((p) => p.name);
-    const all = people.length;
-    if (unknown.length === all || away.length === all || !(unknown.length + away.length)) return this._summary(people).text;
-    return [["away_names", away], ["unknown_names", unknown]]
+    const { home, out, unknown } = this._groups(people);
+    if ([home, out, unknown].some((names) => names.length === people.length)) return this._summary(people).text;
+    return [["unknown_names", unknown], ["away_names", out]]
       .filter(([, names]) => names.length)
       .map(([key, names]) => this._t(key).replace("{names}", () => names.join(", ")))
       .join(" · ");
   }
 
-  // The house's status, for the header icon's color: someone home, else someone in a zone, else someone unknown,
+  // The house's status, for the color of the header's icon and count: someone home, else someone in a zone, else someone unknown,
   // else nobody (grey).
   _status(people) {
     for (const kind of ["home", "zone", "unknown"]) if (people.some((p) => p.kind === kind)) return kind;
     return "away";
-  }
-
-  // The colour of the classic header's count: someone home, else someone unknown, else nobody.
-  _countKind(people, n) {
-    return n ? "home" : people.some((p) => p.kind === "unknown") ? "unknown" : "away";
   }
 
   _illustrated() {
@@ -356,12 +354,13 @@ export class PresenceBase extends HTMLElement {
 
   _header(people) {
     if (this._illustrated()) return this._banner(people);
-    const { n, count, text } = this._summary(people);
+    const { count, text } = this._summary(people);
+    const status = this._status(people);
     return `
       <div class="header">
-        ${logo(this._t("title"), this._status(people))}
+        ${logo(this._t("title"), status)}
         <div class="titles">
-          <div class="trow"><div class="name">${esc(this._config.title || this._t("title"))}</div><span class="chip ${this._countKind(people, n)}" role="img" title="${esc(text)}" aria-label="${esc(text)}">${svgIcon(ICONS.home)}<span class="txt">${count}</span></span></div>
+          <div class="trow"><div class="name">${esc(this._config.title || this._t("title"))}</div><span class="chip ${status}" role="img" title="${esc(text)}" aria-label="${esc(text)}">${svgIcon(ICONS.home)}<span class="txt">${count}</span></span></div>
           <div class="sub">${esc(this._subtitle(people))}</div>
         </div>
         ${this._zoomButton()}

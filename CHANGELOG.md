@@ -3,7 +3,9 @@
 ## 1.16.1 - 2026-12-26
 
 ### Fixes
-- **People whose presence is unknown are no longer counted as away in the header** (#83): a person `unknown` or `unavailable` was listed among the people away, and the card said "Nobody home" when nobody's presence was known. The subtitle now tells them apart ("Away: Sam · Unknown: Alex"), as do the pill's tooltip and the mini card's summary ("1 of 3 at home · Unknown: 1"); when everyone's presence is unknown, the header says "Presence unknown" and the pill "?/2". "Nobody home" shows only when everyone is known to be out.
+- **People whose presence is unknown are no longer counted as away in the header** (#83): a person `unknown` or `unavailable` was listed among the people away, and the card said "Nobody home" when nobody's presence was known. The subtitle now tells them apart ("Unknown: Alex · Away: Sam"), as do the pill's tooltip and the mini card's summary ("1 of 3 at home · Unknown: 1"); when everyone's presence is unknown, the header says "Presence unknown" and the pill "?/2". "Nobody home" shows only when everyone is known to be out.
+- With `illustration: false`, the count takes the color of the house icon: blue when someone is in a zone and orange when unknown, nobody being home, instead of grey.
+- A long list of people in the illustrated header no longer runs over the edges of a narrow banner: it stops at three lines, the whole list in its tooltip.
 
 ## 1.16.0 - 2026-12-24
 
