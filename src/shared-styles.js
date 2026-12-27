@@ -253,12 +253,23 @@ export class PresenceBase extends HTMLElement {
     this._fitPill();
   }
 
+  // A pill on a line of its own leaves it for a moment to be measured: the card keeps the height it had before the
+  // drawing meanwhile, or a page scrolled to its end would move up.
+  _fitPill() {
+    const { style } = this;
+    if (style) style.minHeight = `${this._fitHeight || 0}px`;
+    this._measurePill();
+    if (!style) return;
+    style.minHeight = "";
+    this._fitHeight = this.offsetHeight;
+  }
+
   // The status pill goes right after the title only when the whole title and the whole label fit there; otherwise it
   // takes a line of its own under the subtitle (.below, the subtitle kept to one line, its whole text in its tooltip).
   // When the label does not fit that line either, or the banner has no room for the lines above its ground strip, the
   // pill keeps its dot only (.dot-only, back beside the title when the dot fits there). Measured after render, so that
   // it holds in every language.
-  _fitPill() {
+  _measurePill() {
     const root = this.shadowRoot;
     if (!root?.querySelectorAll || typeof getComputedStyle !== "function") return;
     for (const t of root.querySelectorAll(".titles")) {
