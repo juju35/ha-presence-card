@@ -958,6 +958,8 @@ test("position to check: its age, its accuracy, and a reference tracker that dis
   assert.equal(of("home", tracker("not_home", 10), ref).check, false);
   assert.deepEqual([of("home", tracker("not_home", 25), ref).check, of("home", tracker("not_home", 25), ref).since], [true, 1500]);
   assert.equal(of("home", tracker("not_home", 25), { ...ref, position_grace: 3600 }).check, false);
+  for (const position_grace of [0, "0", "00:00:00", { minutes: 0 }]) assert.equal(of("home", tracker("not_home", 1), { ...ref, position_grace }).check, true, "0: said at once");
+  for (const position_grace of ["", null, "soon"]) assert.equal(of("home", tracker("not_home", 1), { ...ref, position_grace }).check, false);
   assert.equal(of("home", tracker("not_home", 25), {}, { position_max_age: 7200 }).check, false, "only a tracker chosen as the reference");
   assert.equal(of("Work", tracker("not_home", 25), ref).check, true);
   assert.equal(of("Work", tracker("not_home", 25, { source_type: "router" }), ref).check, false, "a router knows no zone");

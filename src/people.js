@@ -157,13 +157,14 @@ export const distanceKm = (st) => {
 // The kind of a person's or a tracker's state.
 export const kindOf = (state) => (state === "home" ? "home" : state === "not_home" ? "away" : /^(unknown|unavailable|undefined|)$/.test(state) ? "unknown" : "zone");
 
-// A duration as a number of seconds, "HH:MM:SS" or { hours, minutes, seconds }: in seconds, null when there is none.
-export const spanSeconds = (v) => {
+// A duration as a number of seconds, "HH:MM:SS" or { hours, minutes, seconds }: in seconds, null when there is none
+// (0 is none too, but where it is a choice: `zero`).
+export const spanSeconds = (v, zero = false) => {
   let s = null;
   if (typeof v === "number") s = v;
   else if (typeof v === "string" && v.trim()) s = v.trim().split(":").reduce((n, part) => n * 60 + Number(part), 0);
   else if (v && typeof v === "object") s = Number(v.days || 0) * 86400 + Number(v.hours || 0) * 3600 + Number(v.minutes || 0) * 60 + Number(v.seconds || 0);
-  return Number.isFinite(s) && s > 0 ? s : null;
+  return Number.isFinite(s) && (s > 0 || (zero && s === 0)) ? s : null;
 };
 
 // What tells whether a position can be believed (#88), for a person with a `tracker` or a `position_max_age` (their own
@@ -186,7 +187,7 @@ export const positionOf = (hass, item, st, config = {}, now = Date.now()) => {
   const same = state === st.state || (!gps && kind === "away" && own === "zone");
   // Since both hold their state: a tracker always moves a little before or after the person.
   const apart = Math.min(...[tr?.last_changed, st.last_changed].map((d) => (now - Date.parse(d)) / 1000));
-  const grace = spanSeconds(item.position_grace ?? config.position_grace) ?? POSITION_GRACE;
+  const grace = spanSeconds(item.position_grace ?? config.position_grace, true) ?? POSITION_GRACE;
   const disagrees = !!item.tracker && kind !== "unknown" && own !== "unknown" && !same && apart >= grace;
   const old = own !== "unknown" && (age === null || (maxAge !== null && age > maxAge));
   return {

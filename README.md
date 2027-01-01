@@ -166,7 +166,7 @@ language: fr
 | `show_away` | both | `true` | Show the people away (`false` keeps only people at home or in a zone) |
 | `show_moves` | both | `true` | Folded **Last 24 hours** section with the arrivals and departures from the history (`false` removes it) |
 | `position_max_age` | both | — (no limit) | Age past which a position is *to check*, in seconds or as `HH:MM:SS`, for everyone; a person of `entities` can have their own |
-| `position_grace` | both | `900` | How long the reference `tracker` must disagree with Home Assistant before it is said, in seconds or as `HH:MM:SS` |
+| `position_grace` | both | `900` | How long the reference `tracker` must disagree with Home Assistant before it is said, in seconds or as `HH:MM:SS`; `0`: at once |
 | `zoom` | mini | `true` | Zoom button at the top right: switches to the full card and back (`false` removes it) |
 | `language` | both | Auto | Force language: `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings; `pt-BR` uses `pt`) |
 
