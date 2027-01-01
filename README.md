@@ -151,7 +151,7 @@ language: fr
 
 | Option | Card | Default | Description |
 |---|---|---|---|
-| `entities` | both | All people | People to show: `person` entity ids, or objects with `entity` and an optional `name`, `picture`, `proximity_direction` and `proximity_distance` (the person's Proximity sensors, when not found automatically), `travel_time` (a travel time sensor home, such as [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time/)) and `battery` (the battery sensor or tracker to show, see [How it works](#how-it-works)), `figure` (who is at their window in the illustrated header: `man`, `woman`, `boy`, `girl`, `grandfather` or `grandmother`; otherwise in that order along the list) |
+| `entities` | both | All people | People to show: `person` entity ids, or objects with `entity` and an optional `name`, `picture`, `proximity_direction` and `proximity_distance` (the person's Proximity sensors, when not found automatically), `travel_time` (a travel time sensor home, such as [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time/)), `tracker` (the reference `device_tracker` of the person, see [Position to check](#position-to-check)), `position_max_age`, `position_grace` and `battery` (the battery sensor or tracker to show, see [How it works](#how-it-works)), `figure` (who is at their window in the illustrated header: `man`, `woman`, `boy`, `girl`, `grandfather` or `grandmother`; otherwise in that order along the list) |
 | `title` | both | Presence | Card title |
 | `illustration` | both | `true` | Animated illustrated header (the house with a window for everyone, the cat, the garden); `false` keeps the classic header |
 | `illustration_theme` | both | `auto` | Picture of the illustration: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
@@ -165,10 +165,27 @@ language: fr
 | `show_battery` | both | `true` | Phone battery |
 | `show_away` | both | `true` | Show the people away (`false` keeps only people at home or in a zone) |
 | `show_moves` | both | `true` | Folded **Last 24 hours** section with the arrivals and departures from the history (`false` removes it) |
+| `position_max_age` | both | — (no limit) | Age past which a position is *to check*, in seconds or as `HH:MM:SS`, for everyone; a person of `entities` can have their own |
+| `position_grace` | both | `900` | How long the reference `tracker` must disagree with Home Assistant before it is said, in seconds or as `HH:MM:SS`; `0`: at once |
 | `zoom` | mini | `true` | Zoom button at the top right: switches to the full card and back (`false` removes it) |
 | `language` | both | Auto | Force language: `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings; `pt-BR` uses `pt`) |
 
 `show_since`, `show_distance`, `show_direction`, `show_battery` and `show_moves` apply to the mini card once zoomed in; the mini card also adds the direction of travel to each avatar's tooltip.
+
+#### Position to check
+
+A person can be home for Home Assistant while their last position is hours old, or while the tracker you trust says otherwise. The card can tell, and never changes the state nor what your automations read:
+
+```yaml
+type: custom:presence-card
+position_max_age: 7200          # older than 2 h: to check
+entities:
+  - entity: person.alex
+    tracker: device_tracker.alex_phone   # the reference of this person
+  - person.sam
+```
+
+*Position to check* then stands under the name; a tap unfolds the reason: the age of the last position, its GPS accuracy and what the reference says. When all is well, a small button beside the battery shows the same. The age is the one of the reading, not of the state: someone home for days with recent positions is fine. It is the tracker's `last_reported` when the dashboard has it, else its last update, so leave `position_max_age` unset for a tracker that only reports a change. A reference that only knows home or not (a router, Bluetooth) is not said to disagree with a zone.
 
 Note for the sections view: Lovelace sizes the cell when the dashboard loads and offers no way for a card to ask for a resize afterwards, so the zoomed-in mini card keeps the compact card's cell and simply grows taller inside it.
 
@@ -210,6 +227,12 @@ Night picture: the stars twinkle in the window, the lamp lights the room:
 | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/mini-card.png" alt="mini card" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/mini-card-dark.png" alt="mini card dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/mini-card-zoom.png" alt="mini card zoomed in" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/mini-card-zoom-dark.png" alt="mini card zoomed in dark" width="400"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/card-moves.png" alt="card with the last 24 hours unfolded" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/card-moves-dark.png" alt="card with the last 24 hours unfolded, dark" width="400"> |
+
+With a position to check, unfolded:
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/card-position.png" alt="a position to check, its reason unfolded" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-presence-card/main/screenshots/card-position-dark.png" alt="a position to check, its reason unfolded, dark theme" width="400"> |
 
 ## How it works
 
