@@ -59,6 +59,7 @@ export default {
   zoom_helper: "Comută mini-cardul la cardul complet și înapoi",
   language: "Limbă",
   lang_auto: "Automat",
+  animations: "Animații",
   illustration: "Ilustrație animată",
   illustration_theme: "Tema ilustrației",
   theme_auto: "Automat (urmează tema)",

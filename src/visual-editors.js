@@ -128,12 +128,12 @@ export class PresenceEditorBase extends HTMLElement {
 
 export class PresenceCardEditor extends PresenceEditorBase {
   static get toggles() {
-    return ["illustration", "show_title", "show_subtitle", "show_since", "show_distance", "show_direction", "show_travel", "show_battery", "show_away", "show_moves"];
+    return ["illustration", "animations", "show_title", "show_subtitle", "show_since", "show_distance", "show_direction", "show_travel", "show_battery", "show_away", "show_moves"];
   }
 }
 
 export class PresenceMiniCardEditor extends PresenceEditorBase {
   static get toggles() {
-    return ["illustration", "show_title", "show_subtitle", "show_away", "show_since", "show_distance", "show_direction", "show_travel", "show_battery", "show_moves", "zoom"];
+    return ["illustration", "animations", "show_title", "show_subtitle", "show_away", "show_since", "show_distance", "show_direction", "show_travel", "show_battery", "show_moves", "zoom"];
   }
 }
