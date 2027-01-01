@@ -19,6 +19,8 @@ export default {
   battery: "Батарея",
   from_home: "от дома",
   position_check: "Проверьте позицию",
+  zone_edge: "На границе зоны",
+  zone_border: "Граница: {name}",
   position_details: "Сведения о позиции",
   position_last: "Последняя позиция",
   position_ago: "{d} назад",

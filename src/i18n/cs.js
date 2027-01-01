@@ -19,6 +19,8 @@ export default {
   battery: "Baterie",
   from_home: "od domova",
   position_check: "Poloha k ověření",
+  zone_edge: "Na hranici zóny",
+  zone_border: "Hranice zóny {name}",
   position_details: "Podrobnosti o poloze",
   position_last: "Poslední poloha",
   position_ago: "před {d}",

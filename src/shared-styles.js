@@ -181,7 +181,7 @@ export class PresenceBase extends HTMLElement {
 
   _checksPosition() {
     const c = this._config || {};
-    return c.position_max_age != null || (c.entities || []).some((e) => e?.tracker || e?.position_max_age != null);
+    return !!c.zone_edge || c.position_max_age != null || (c.entities || []).some((e) => e?.tracker || e?.position_max_age != null);
   }
 
   disconnectedCallback() {

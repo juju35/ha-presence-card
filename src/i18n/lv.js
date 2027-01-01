@@ -19,6 +19,8 @@ export default {
   battery: "Akumulators",
   from_home: "no mājām",
   position_check: "Pozīcija jāpārbauda",
+  zone_edge: "Uz zonas robežas",
+  zone_border: "Robeža: {name}",
   position_details: "Pozīcijas dati",
   position_last: "Pēdējā pozīcija",
   position_ago: "pirms {d}",

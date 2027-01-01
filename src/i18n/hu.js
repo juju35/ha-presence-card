@@ -19,6 +19,8 @@ export default {
   battery: "Akkumulátor",
   from_home: "otthontól",
   position_check: "Ellenőrizendő helyzet",
+  zone_edge: "Zóna határán",
+  zone_border: "{name} határa",
   position_details: "A helyzet részletei",
   position_last: "Utolsó helyzet",
   position_ago: "{d} telt el",

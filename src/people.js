@@ -172,9 +172,30 @@ export const spanSeconds = (v, zero = false) => {
 // what the reference says when it disagrees with Home Assistant for longer than `position_grace`. The state shown is
 // never changed. A tracker that only knows home or not (a router, Bluetooth) agrees with any zone while it says away.
 export const POSITION_GRACE = 15 * 60;
+
+// The zone whose edge runs through the circle of a GPS reading (`zone_edge`, #88): the one the person is in, else any
+// around. Its distance to the edge, in metres; null when the position is clear of it, or cannot tell.
+const edgeOf = (hass, tr, state) => {
+  const { latitude, longitude, gps_accuracy } = tr?.attributes || {};
+  const accuracy = Number.parseFloat(gps_accuracy);
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !(accuracy > 0)) return null;
+  const kind = kindOf(state);
+  let near = null;
+  for (const id of Object.keys(hass.states)) {
+    if (!id.startsWith("zone.")) continue;
+    const z = hass.states[id].attributes || {};
+    if (z.passive || !(z.radius > 0) || !Number.isFinite(z.latitude) || !Number.isFinite(z.longitude)) continue;
+    if (kind === "home" ? id !== "zone.home" : kind === "zone" && z.friendly_name !== state) continue;
+    const metres = Math.abs(haversine(latitude, longitude, z.latitude, z.longitude) * 1000 - z.radius);
+    if (metres <= accuracy && (!near || metres < near.metres)) near = { metres, home: id === "zone.home", name: String(z.friendly_name || id) };
+  }
+  return near;
+};
+// Without a `position_max_age`, a reading is recent enough for that under an hour.
+const EDGE_MAX_AGE = 3600;
 export const positionOf = (hass, item, st, config = {}, now = Date.now()) => {
   const maxAge = spanSeconds(item.position_max_age ?? config.position_max_age);
-  if (!item.tracker && maxAge === null) return null;
+  if (!item.tracker && maxAge === null && !config.zone_edge) return null;
   const id = item.tracker || trackersOf(st)[0];
   const tr = hass.states[id];
   const state = String(tr?.state ?? "unavailable");
@@ -189,7 +210,8 @@ export const positionOf = (hass, item, st, config = {}, now = Date.now()) => {
   const apart = Math.min(...[tr?.last_changed, st.last_changed].map((d) => (now - Date.parse(d)) / 1000));
   const grace = spanSeconds(item.position_grace ?? config.position_grace, true) ?? POSITION_GRACE;
   const disagrees = !!item.tracker && kind !== "unknown" && own !== "unknown" && !same && apart >= grace;
-  const old = own !== "unknown" && (age === null || (maxAge !== null && age > maxAge));
+  const old = own !== "unknown" && ((age === null && (!!item.tracker || maxAge !== null)) || (maxAge !== null && age > maxAge));
+  const recent = age !== null && age <= (maxAge ?? EDGE_MAX_AGE);
   return {
     entity: tr ? id : null,
     name: item.tracker ? String(tr?.attributes?.friendly_name || id) : null,
@@ -201,6 +223,7 @@ export const positionOf = (hass, item, st, config = {}, now = Date.now()) => {
     old,
     disagrees,
     check: old || disagrees,
+    edge: config.zone_edge && own !== "unknown" && recent ? edgeOf(hass, tr, String(st.state)) : null,
   };
 };
 

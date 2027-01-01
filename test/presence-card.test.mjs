@@ -990,3 +990,33 @@ test("the row of a position to check: Home Assistant's state kept, the reason un
     Date.now = now;
   }
 });
+
+test("zone_edge: the circle of the accuracy crosses the edge of a zone, with a recent position only (#88)", () => {
+  // Metres north of the centre of a zone at 48° N.
+  const north = (metres) => 48 + (metres / 6371000) * (180 / Math.PI);
+  const zone = (friendly_name, radius, more = {}) => ({ state: "0", attributes: { friendly_name, latitude: 48, longitude: 2, radius, ...more } });
+  const zones = { "zone.home": zone("Home", 100), "zone.far": { state: "0", attributes: { friendly_name: "Far", latitude: 49, longitude: 2, radius: 50 } } };
+  const of = (who, metres, { min = 5, accuracy = 25, config = {}, states = zones } = {}) => {
+    const st = person("a", who, { source: "device_tracker.phone" }, 1500);
+    const tr = { entity_id: "device_tracker.phone", state: who, last_changed: ago(min), last_updated: ago(min), attributes: { source_type: "gps", latitude: north(metres), longitude: 2, gps_accuracy: accuracy } };
+    return positionOf({ states: { ...states, "person.a": st, "device_tracker.phone": tr } }, { entity: "person.a" }, st, { zone_edge: true, ...config }, NOW);
+  };
+  const edge = (...args) => !!of(...args).edge;
+  assert.equal(Math.round(of("not_home", 110).edge.metres), 10);
+  assert.deepEqual([edge("home", 110), edge("home", 90), edge("home", 60), edge("not_home", 130)], [true, true, false, false]);
+  assert.equal(of("home", 110, { config: { zone_edge: false } }), null, "off by default");
+  assert.deepEqual([0, null, "x"].map((accuracy) => edge("home", 110, { accuracy })), [false, false, false]);
+  assert.deepEqual([edge("home", 110, { min: 90 }), edge("home", 110, { min: 90, config: { position_max_age: 7200 } })], [false, true], "one hour, or the card's own limit");
+  assert.equal(edge("Work", 110), false, "the edge of the zone they are in, no other");
+  assert.equal(edge("not_home", 110, { states: { "zone.p": zone("P", 100, { passive: true }) } }), false);
+  assert.equal(edge("unknown", 110), false);
+  assert.equal(of("home", 110, { min: 90 }).check, false, "the option alone says nothing of an old position");
+  // On the row: the chip, and how far the edge is once unfolded.
+  const el = new PresenceCard();
+  el._config = { entities: ["person.a"], zone_edge: true };
+  el._hass = { states: zones, language: "en" };
+  const info = { ...personInfo({ states: { "person.a": person("a", "home") } }, { entity: "person.a" }, NOW), position: of("home", 110) };
+  assert.match(el._row(info), /class="poschip edge"[\s\S]*At the edge of a zone/);
+  el._positionOpen = "person.a";
+  assert.match(el._row(info), /Edge of Home<\/dt><dd>10 m/);
+});

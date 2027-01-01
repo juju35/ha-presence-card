@@ -35,6 +35,7 @@ export const FULL_STYLE = `
   .poschip { min-height: 28px; padding: 0 10px; font-size: 12px; font-weight: 500;
              color: color-mix(in srgb, var(--pr-warn) 45%, var(--primary-text-color)); border: 1px solid color-mix(in srgb, var(--pr-warn) 60%, transparent); }
   .posbtn { width: 28px; height: 28px; justify-content: center; margin: -4px -6px -4px 0; color: var(--secondary-text-color); }
+  .poschip.edge { border-style: dashed; }
   .poschip:focus-visible, .posbtn:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
   .poschip .icon { width: 15px; height: 15px; } .posbtn .icon { width: 16px; height: 16px; }
   .posd { flex: 1 1 100%; order: 2; box-sizing: border-box; min-width: 0; margin: 0; padding: 8px 0 2px; border-top: 1px solid var(--divider-color, rgba(127,127,127,.25)); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
@@ -255,19 +256,22 @@ export class PresenceCard extends PresenceBase {
     if (!pos) return { button: "", chip: "", details: "" };
     const tr = (k) => this._t(k);
     const open = this._positionOpen === p.id;
-    const label = `${p.name} · ${tr(pos.check ? "position_check" : "position_details")}`;
+    // What the chip says: to check first, else astride the edge of a zone.
+    const said = pos.check ? "position_check" : pos.edge ? "zone_edge" : "";
+    const label = `${p.name} · ${tr(said || "position_details")}`;
     const attrs = `data-position="${esc(p.id)}" aria-expanded="${open}" aria-label="${esc(label)}" title="${esc(label)}"`;
     const line = (name, value, bad) => `<div${bad ? ' class="bad"' : ""}><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`;
     const spell = (s) => fmtDuration(s, tr).replace(/(\d) /g, "$1\u00a0");
     const lines = [line(tr("position_last"), pos.age === null ? tr("position_none") : pos.age < 60 ? tr("just_now") : tr("position_ago").replace("{d}", spell(pos.age)), pos.old)];
     if (pos.accuracy !== null) lines.push(line(tr("position_accuracy"), `± ${fmtDistance(pos.accuracy / 1000, false, intlLang(this._hass, this._config))}`));
+    if (pos.edge) lines.push(line(tr("zone_border").replace("{name}", pos.edge.home ? tr("home") : pos.edge.name), fmtDistance(pos.edge.metres / 1000, false, intlLang(this._hass, this._config))));
     if (pos.name) {
       const place = pos.kind === "zone" ? pos.zone : tr(pos.kind);
       lines.push(line(tr("position_reference").replace("{name}", pos.name), pos.since === null || pos.since < 60 ? place : `${place} · ${tr("for")} ${spell(pos.since)}`, pos.disagrees));
     }
     return {
-      button: pos.check ? "" : `<button class="posbtn" type="button" ${attrs}>${svgIcon(ICONS.position)}</button>`,
-      chip: pos.check ? `<div class="posl"><button class="poschip" type="button" ${attrs}>${svgIcon(ICONS.position)}${esc(tr("position_check"))}</button></div>` : "",
+      button: said ? "" : `<button class="posbtn" type="button" ${attrs}>${svgIcon(ICONS.position)}</button>`,
+      chip: said ? `<div class="posl"><button class="poschip${pos.check ? "" : " edge"}" type="button" ${attrs}>${svgIcon(pos.check ? ICONS.position : ICONS.edge)}${esc(tr(said))}</button></div>` : "",
       details: open ? `<dl class="posd"${pos.entity ? ` data-entity="${esc(pos.entity)}"` : ""}>${lines.join("")}</dl>` : "",
     };
   }

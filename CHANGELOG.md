@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **`zone_edge: true`**: *At the edge of a zone* stands under the name when the circle of the GPS accuracy crosses the edge of a zone, with a recent position and a known accuracy only. A tap tells how far the edge is. The state of Home Assistant is never changed. Off by default, in YAML (#88).
+
 ## 1.19.0 - 2027-01-01
 
 ### Features

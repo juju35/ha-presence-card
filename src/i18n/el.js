@@ -19,6 +19,8 @@ export default {
   battery: "Μπαταρία",
   from_home: "από το σπίτι",
   position_check: "Θέση προς έλεγχο",
+  zone_edge: "Στο όριο ζώνης",
+  zone_border: "Όριο: {name}",
   position_details: "Λεπτομέρειες θέσης",
   position_last: "Τελευταία θέση",
   position_ago: "πριν από {d}",
