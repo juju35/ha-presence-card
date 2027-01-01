@@ -19,6 +19,8 @@ export default {
   battery: "Batteri",
   from_home: "fra hjemmet",
   position_check: "Position skal tjekkes",
+  zone_edge: "På kanten af en zone",
+  zone_border: "Kanten af {name}",
   position_details: "Positionsdetaljer",
   position_last: "Seneste position",
   position_ago: "for {d} siden",

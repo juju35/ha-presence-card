@@ -19,6 +19,8 @@ export default {
   battery: "Baterija",
   from_home: "od kuće",
   position_check: "Proverite položaj",
+  zone_edge: "Na ivici zone",
+  zone_border: "Ivica: {name}",
   position_details: "Detalji položaja",
   position_last: "Poslednji položaj",
   position_ago: "pre {d}",

@@ -19,6 +19,8 @@ export default {
   battery: "Bateria",
   from_home: "de casa",
   position_check: "Posição a verificar",
+  zone_edge: "No limite de uma zona",
+  zone_border: "Limite de {name}",
   position_details: "Detalhes da posição",
   position_last: "Última posição",
   position_ago: "há {d}",

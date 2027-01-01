@@ -19,6 +19,8 @@ export default {
   battery: "Batteri",
   from_home: "från hemmet",
   position_check: "Position att kontrollera",
+  zone_edge: "I kanten av en zon",
+  zone_border: "Kanten av {name}",
   position_details: "Positionsdetaljer",
   position_last: "Senaste position",
   position_ago: "för {d} sedan",

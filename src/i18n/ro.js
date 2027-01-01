@@ -19,6 +19,8 @@ export default {
   battery: "Baterie",
   from_home: "de acasă",
   position_check: "Poziție de verificat",
+  zone_edge: "La limita unei zone",
+  zone_border: "Limita: {name}",
   position_details: "Detaliile poziției",
   position_last: "Ultima poziție",
   position_ago: "acum {d}",

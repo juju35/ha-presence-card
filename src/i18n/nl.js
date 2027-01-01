@@ -19,6 +19,8 @@ export default {
   battery: "Batterij",
   from_home: "vanaf huis",
   position_check: "Positie controleren",
+  zone_edge: "Op de rand van een zone",
+  zone_border: "Rand van {name}",
   position_details: "Positiedetails",
   position_last: "Laatste positie",
   position_ago: "{d} geleden",
