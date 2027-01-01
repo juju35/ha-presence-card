@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.18.0 - 2027-01-01
 
 ### Features
 - **Position to check**: with `position_max_age`, or a reference `tracker` for a person, the card says when a position is too old or when the reference has disagreed with Home Assistant for 15 minutes (`position_grace`). A tap unfolds the age of the last position, its GPS accuracy and what the reference says. The state shown stays Home Assistant's (#88).
