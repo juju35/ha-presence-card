@@ -59,6 +59,7 @@ export default {
   zoom_helper: "Pārslēdz mini karti uz pilno karti un atpakaļ",
   language: "Valoda",
   lang_auto: "Automātiski",
+  animations: "Animācijas",
   illustration: "Animēta ilustrācija",
   illustration_theme: "Ilustrācijas motīvs",
   theme_auto: "Automātiski (atbilstoši tēmai)",

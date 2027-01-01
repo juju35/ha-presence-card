@@ -59,6 +59,7 @@ export default {
   zoom_helper: "Passa dalla mini scheda alla scheda completa e viceversa",
   language: "Lingua",
   lang_auto: "Automatica",
+  animations: "Animazioni",
   illustration: "Illustrazione animata",
   illustration_theme: "Tema dell’illustrazione",
   theme_auto: "Automatico (segue il tema)",

@@ -154,6 +154,7 @@ language: fr
 | `entities` | both | All people | People to show: `person` entity ids, or objects with `entity` and an optional `name`, `picture`, `proximity_direction` and `proximity_distance` (the person's Proximity sensors, when not found automatically), `travel_time` (a travel time sensor home, such as [Waze Travel Time](https://www.home-assistant.io/integrations/waze_travel_time/)), `tracker` (the reference `device_tracker` of the person, see [Position to check](#position-to-check)), `position_max_age`, `position_grace` and `battery` (the battery sensor or tracker to show, see [How it works](#how-it-works)), `figure` (who is at their window in the illustrated header: `man`, `woman`, `boy`, `girl`, `grandfather` or `grandmother`; otherwise in that order along the list) |
 | `title` | both | Presence | Card title |
 | `illustration` | both | `true` | Animated illustrated header (the house with a window for everyone, the cat, the garden); `false` keeps the classic header |
+| `animations` | both | `true` | The animations and the transitions: `false` stops everything that moves in this card, as the reduced motion setting of the system does for all of them |
 | `illustration_theme` | both | `auto` | Picture of the illustration: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `show_title` | both | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `show_subtitle` | both | `true` | Show the subtitle under the title |
