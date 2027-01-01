@@ -24,6 +24,13 @@ export const listPeople = (hass) => {
   return _people.ids;
 };
 
+// The zones, looked for once per states object too: each person is measured against them.
+let _zones = { states: null, ids: [] };
+const listZones = (hass) => {
+  if (_zones.states !== hass.states) _zones = { states: hass.states, ids: Object.keys(hass.states).filter((id) => id.startsWith("zone.")) };
+  return _zones.ids;
+};
+
 // Battery sensors by device id, cached on the entity registry object (replaced only when it changes).
 export let _batteries = { entities: null, byDevice: new Map() };
 export const RE_BATTERY = /^sensor\..*battery(?:_level)?(?:_\d+)?$/;
@@ -181,8 +188,7 @@ const edgeOf = (hass, tr, state) => {
   if (!Number.isFinite(latitude) || !Number.isFinite(longitude) || !(accuracy > 0)) return null;
   const kind = kindOf(state);
   let near = null;
-  for (const id of Object.keys(hass.states)) {
-    if (!id.startsWith("zone.")) continue;
+  for (const id of listZones(hass)) {
     const z = hass.states[id].attributes || {};
     if (z.passive || !(z.radius > 0) || !Number.isFinite(z.latitude) || !Number.isFinite(z.longitude)) continue;
     if (kind === "home" ? id !== "zone.home" : kind === "zone" && z.friendly_name !== state) continue;

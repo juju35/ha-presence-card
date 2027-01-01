@@ -1005,6 +1005,12 @@ test("zone_edge: the circle of the accuracy crosses the edge of a zone, with a r
   assert.equal(Math.round(of("not_home", 110).edge.metres), 10);
   assert.deepEqual([edge("home", 110), edge("home", 90), edge("home", 60), edge("not_home", 130)], [true, true, false, false]);
   assert.equal(of("home", 110, { config: { zone_edge: false } }), null, "off by default");
+  // The states are gone through once, whatever the number of people
+  let walks = 0;
+  const all = { ...zones, "person.a": person("a", "home", { source: "device_tracker.phone" }, 1500), "device_tracker.phone": { state: "home", last_updated: ago(5), attributes: { latitude: north(110), longitude: 2, gps_accuracy: 25 } } };
+  const counted = { states: new Proxy(all, { ownKeys: (o) => (walks++, Reflect.ownKeys(o)) }) };
+  for (let i = 0; i < 5; i++) assert.ok(positionOf(counted, { entity: "person.a" }, all["person.a"], { zone_edge: true }, NOW).edge);
+  assert.equal(walks, 1);
   assert.deepEqual([0, null, "x"].map((accuracy) => edge("home", 110, { accuracy })), [false, false, false]);
   assert.deepEqual([edge("home", 110, { min: 90 }), edge("home", 110, { min: 90, config: { position_max_age: 7200 } })], [false, true], "one hour, or the card's own limit");
   assert.equal(edge("Work", 110), false, "the edge of the zone they are in, no other");
