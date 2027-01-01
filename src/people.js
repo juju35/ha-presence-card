@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import { haversine } from "./helpers.js";
 
-// `entities` items: "person.x" or { entity: "person.x", name: "…", picture: "…", travel_time: "sensor.…", battery: "sensor.…", figure: "woman" }.
+// `entities` items: "person.x" or { entity: "person.x", name: "…", picture: "…", travel_time: "sensor.…", battery: "sensor.…", tracker: "device_tracker.…", figure: "woman" }.
 export const normalize = (items) =>
   (Array.isArray(items) ? items : [])
     .map((e) => (typeof e === "string" ? { entity: e } : e))
@@ -154,18 +154,66 @@ export const distanceKm = (st) => {
   return Number.isFinite(v) && k ? Math.max(0, v * k) : null;
 };
 
+// The kind of a person's or a tracker's state.
+export const kindOf = (state) => (state === "home" ? "home" : state === "not_home" ? "away" : /^(unknown|unavailable|undefined|)$/.test(state) ? "unknown" : "zone");
+
+// A duration as a number of seconds, "HH:MM:SS" or { hours, minutes, seconds }: in seconds, null when there is none.
+export const spanSeconds = (v) => {
+  let s = null;
+  if (typeof v === "number") s = v;
+  else if (typeof v === "string" && v.trim()) s = v.trim().split(":").reduce((n, part) => n * 60 + Number(part), 0);
+  else if (v && typeof v === "object") s = Number(v.days || 0) * 86400 + Number(v.hours || 0) * 3600 + Number(v.minutes || 0) * 60 + Number(v.seconds || 0);
+  return Number.isFinite(s) && s > 0 ? s : null;
+};
+
+// What tells whether a position can be believed (#88), for a person with a `tracker` or a `position_max_age` (their own
+// or the card's): the age of the last reading of the reference tracker (else of the one in use), its GPS accuracy, and
+// what the reference says when it disagrees with Home Assistant for longer than `position_grace`. The state shown is
+// never changed. A tracker that only knows home or not (a router, Bluetooth) agrees with any zone while it says away.
+export const POSITION_GRACE = 15 * 60;
+export const positionOf = (hass, item, st, config = {}, now = Date.now()) => {
+  const maxAge = spanSeconds(item.position_max_age ?? config.position_max_age);
+  if (!item.tracker && maxAge === null) return null;
+  const id = item.tracker || trackersOf(st)[0];
+  const tr = hass.states[id];
+  const state = String(tr?.state ?? "unavailable");
+  const read = state === "unavailable" ? Number.NaN : Date.parse(tr.last_reported || tr.last_updated || tr.last_changed);
+  const age = Number.isFinite(read) ? Math.max(0, Math.floor((now - read) / 1000)) : null;
+  const accuracy = Number.parseFloat(tr?.attributes?.gps_accuracy);
+  const kind = kindOf(state);
+  const own = kindOf(String(st.state));
+  const gps = tr?.attributes?.source_type === "gps" || Number.isFinite(tr?.attributes?.latitude);
+  const same = state === st.state || (!gps && kind === "away" && own === "zone");
+  // Since both hold their state: a tracker always moves a little before or after the person.
+  const apart = Math.min(...[tr?.last_changed, st.last_changed].map((d) => (now - Date.parse(d)) / 1000));
+  const grace = spanSeconds(item.position_grace ?? config.position_grace) ?? POSITION_GRACE;
+  const disagrees = !!item.tracker && kind !== "unknown" && own !== "unknown" && !same && apart >= grace;
+  const old = own !== "unknown" && (age === null || (maxAge !== null && age > maxAge));
+  return {
+    entity: tr ? id : null,
+    name: item.tracker ? String(tr?.attributes?.friendly_name || id) : null,
+    kind,
+    zone: kind === "zone" ? state : null,
+    since: Number.isFinite(apart) ? Math.max(0, Math.floor((now - Date.parse(tr.last_changed)) / 1000)) : null,
+    age,
+    accuracy: Number.isFinite(accuracy) && accuracy > 0 ? accuracy : null,
+    old,
+    disagrees,
+    check: old || disagrees,
+  };
+};
+
 export const ORDER = { home: 0, zone: 1, away: 2, unknown: 3 };
 
 // How a person is shown: their kind, "unavailable" apart from "unknown".
 export const lookOf = (p) => (p.unavailable ? "unavailable" : p.kind);
 
 /** What the card shows for one person. */
-export const personInfo = (hass, item, now = Date.now()) => {
+export const personInfo = (hass, item, now = Date.now(), config = {}) => {
   const st = hass.states[item.entity];
   if (!st) return null;
   const state = String(st.state);
-  const kind =
-    state === "home" ? "home" : state === "not_home" ? "away" : /^(unknown|unavailable)$/.test(state) ? "unknown" : "zone";
+  const kind = kindOf(state);
   const a = st.attributes || {};
   const homeZone = hass.states["zone.home"]?.attributes;
   let km = null;
@@ -192,6 +240,7 @@ export const personInfo = (hass, item, now = Date.now()) => {
     km,
     direction: DIRECTIONS.includes(dir) ? dir : null,
     battery: batteryOf(hass, st, item),
+    position: positionOf(hass, item, st, config, now),
     travel: located ? travelMinutes(hass.states[item.travel_time]) : null,
   };
 };

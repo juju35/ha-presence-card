@@ -137,6 +137,8 @@ export class PresenceBase extends HTMLElement {
     this.attachShadow({ mode: "open" });
     this._html = "";
     this.shadowRoot.addEventListener("click", (ev) => {
+      // The button of a position unfolds its reading (full card).
+      if (ev.composedPath().some((n) => n.dataset?.position)) return;
       const el = ev.composedPath().find((n) => n.dataset?.entity);
       if (el) fireMoreInfo(this, el.dataset.entity);
     });
@@ -167,13 +169,19 @@ export class PresenceBase extends HTMLElement {
   }
 
   // "Since" durations move on with the clock: a render check every minute, no state change needed.
-  // No timer when `show_since: false` — the signature then ignores the minute, the tick would do nothing.
+  // No timer when `show_since: false` and no position to check — the signature then ignores the minute, the tick would do
+  // nothing.
   _startTimer() {
     clearInterval(this._timer);
-    if (!this.isConnected || this._config?.show_since === false) return;
+    if (!this.isConnected || (this._config?.show_since === false && !this._checksPosition())) return;
     this._timer = setInterval(() => {
       if (this._hass) this.hass = this._hass;
     }, 60000);
+  }
+
+  _checksPosition() {
+    const c = this._config || {};
+    return c.position_max_age != null || (c.entities || []).some((e) => e?.tracker || e?.position_max_age != null);
   }
 
   disconnectedCallback() {
@@ -223,6 +231,8 @@ export class PresenceBase extends HTMLElement {
     const h = this._hass;
     const sig = [h.devices, h.language, h.locale?.language, h.locale?.time_format, h.themes?.darkMode, h.config?.unit_system?.length, h.entities, h.states["zone.home"]];
     if (this._config.show_since !== false) sig.push(Math.floor(Date.now() / 60000));
+    // The age of a position tells when it is to check.
+    if (this._checksPosition()) sig.push(Math.floor(Date.now() / 60000));
     // Unfolded movements: dropped once older than 24 hours, read again each hour.
     if (this._movesOpen) sig.push(Math.floor(Date.now() / 60000));
     for (const item of this._items()) {
@@ -233,6 +243,7 @@ export class PresenceBase extends HTMLElement {
       if (prox) sig.push(h.states[prox.direction], h.states[prox.distance]);
       if (item.travel_time) sig.push(h.states[item.travel_time]);
       if (item.battery) sig.push(h.states[item.battery]);
+      if (item.tracker) sig.push(h.states[item.tracker]);
       for (const tr of trackersOf(st)) {
         sig.push(h.states[tr]);
         const dev = h.entities?.[tr]?.device_id;
@@ -306,7 +317,7 @@ export class PresenceBase extends HTMLElement {
 
   _people() {
     const now = Date.now();
-    const all = this._items().map((item) => personInfo(this._hass, item, now) ?? { missing: item.entity });
+    const all = this._items().map((item) => personInfo(this._hass, item, now, this._config) ?? { missing: item.entity });
     return { all, people: sortPeople(all.filter((p) => !p.missing), this._config.sort) };
   }
 

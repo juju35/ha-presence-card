@@ -48,6 +48,15 @@ const page_html = (theme, width) => `<!doctype html><html><head><meta charset="u
          font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; width: ${width}px; }
 </style></head><body><div id="root"></div></body></html>`;
 
+// Robin's phone, chosen as the reference, says away while Home Assistant still says home; the others are fine.
+const POSITION = { entities: ["person.alex", { entity: "person.robin", tracker: "device_tracker.robin_phone" }, { entity: "person.sam", position_max_age: 3600 }] };
+const minutesAgo = (min) => new Date(NOW - min * 60000).toISOString();
+const POSITION_STATES = {
+  ...states,
+  "device_tracker.robin_phone": { ...states["device_tracker.robin_phone"], state: "not_home", last_changed: minutesAgo(25), last_updated: minutesAgo(25), attributes: { ...states["device_tracker.robin_phone"].attributes, friendly_name: "Robin's phone", gps_accuracy: 35 } },
+  "device_tracker.sam_phone": { ...states["device_tracker.sam_phone"], last_updated: minutesAgo(4) },
+};
+
 const shots = [
   { file: "card", type: "presence-card", theme: "light", width: 460, config: {} },
   { file: "card-dark", type: "presence-card", theme: "dark", width: 460, config: {} },
@@ -58,6 +67,9 @@ const shots = [
   // The movements of the last 24 hours unfolded (history of the mock people).
   { file: "card-moves", type: "presence-card", theme: "light", width: 460, config: {}, moves: true },
   { file: "card-moves-dark", type: "presence-card", theme: "dark", width: 460, config: {}, moves: true },
+  // A position to check, its reading unfolded.
+  { file: "card-position", type: "presence-card", theme: "light", width: 460, config: POSITION, position: "person.robin", states: POSITION_STATES },
+  { file: "card-position-dark", type: "presence-card", theme: "dark", width: 460, config: POSITION, position: "person.robin", states: POSITION_STATES },
 ];
 
 // History behind the movements screenshot (history/history_during_period, compressed): the state of each
@@ -123,7 +135,7 @@ const mount = async (s) => {
   await page.addScriptTag({ content: HA_CARD });
   await page.addScriptTag({ content: cardJs });
   await page.evaluate(
-    ({ type, config, states, dark, zoom, moves }) => {
+    ({ type, config, states, dark, zoom, moves, position }) => {
       const el = document.createElement(type);
       el.setConfig({ type: `custom:${type}`, ...config });
       el.hass = {
@@ -136,13 +148,14 @@ const mount = async (s) => {
       };
       document.getElementById("root").appendChild(el);
       if (moves) el.shadowRoot.querySelector(".moves-toggle").dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
+      if (position) el.shadowRoot.querySelector(`[data-position="${position}"]`).dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
       // A mouse click (detail 1) on the zoom button: the zoomed-in view, without a keyboard focus ring.
       if (zoom)
         el.shadowRoot
           .querySelector(".zoom")
           .dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true, detail: 1 }));
     },
-    { type: s.type, config: s.config, states: s.states || states, dark: s.theme === "dark", zoom: !!s.zoom, moves: s.moves ? MOVES : null }
+    { type: s.type, config: s.config, states: s.states || states, dark: s.theme === "dark", zoom: !!s.zoom, moves: s.moves ? MOVES : null, position: s.position }
   );
   // Deterministic render signal instead of a fixed wait: fonts loaded, then two frame pairs so the
   // mini card's ResizeObserver `_fit` pass (which can re-render once) has settled before the capture.

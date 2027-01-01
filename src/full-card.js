@@ -28,6 +28,18 @@ export const FULL_STYLE = `
   }
   .person .who { flex: 1; min-width: 0; }
   .person .pname { font-size: 14px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* A position to check: said on a line of its own under the name, its reason unfolded under it. */
+  .person:has(> .posl), .person:has(> .posd) { flex-wrap: wrap; row-gap: 6px; }
+  .posl { flex: 1 1 100%; order: 1; display: flex; box-sizing: border-box; padding-left: 52px; margin-top: -2px; }
+  .poschip, .posbtn { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; }
+  .poschip { min-height: 28px; padding: 0 10px; font-size: 12px; font-weight: 500;
+             color: color-mix(in srgb, var(--pr-warn) 45%, var(--primary-text-color)); border: 1px solid color-mix(in srgb, var(--pr-warn) 60%, transparent); }
+  .posbtn { width: 28px; height: 28px; justify-content: center; margin: -4px -6px -4px 0; color: var(--secondary-text-color); }
+  .poschip:focus-visible, .posbtn:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 2px; }
+  .poschip .icon { width: 15px; height: 15px; } .posbtn .icon { width: 16px; height: 16px; }
+  .posd { flex: 1 1 100%; order: 2; box-sizing: border-box; min-width: 0; margin: 0; padding: 8px 0 2px; border-top: 1px solid var(--divider-color, rgba(127,127,127,.25)); display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  .posd > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+  .posd dt { color: var(--secondary-text-color); overflow-wrap: anywhere; } .posd dd { margin: 0; font-weight: 500; } .posd .bad dd { color: color-mix(in srgb, var(--pr-warn) 45%, var(--primary-text-color)); }
   .person .where { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 12px; color: var(--secondary-text-color); min-width: 0; }
   /* A long zone name is cut in its chip (full name in its title), never over the distance and battery. */
   .person .where .chip { flex: 0 1 auto; min-width: 0; max-width: 100%; box-sizing: border-box; overflow: hidden; }
@@ -76,6 +88,7 @@ export const FULL_STYLE = `
     .person .main .avatar .pic { font-size: 12px; }
     .person .main .avatar .badge { width: 14px; height: 14px; right: -2px; bottom: -2px; }
     .person .main .avatar .badge .icon { width: 10px; height: 10px; }
+    .posl { padding-left: 40px; }
     .person .facts { flex: 1 1 100%; min-width: 0; box-sizing: border-box; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding-left: 40px; }
     .person .where .since { overflow-wrap: normal; }
   }
@@ -86,15 +99,23 @@ export class PresenceCard extends PresenceBase {
     super();
     this._movesOpen = false;
     this._moves = null;
+    this._positionOpen = null;
     this.shadowRoot.addEventListener("click", (ev) => {
+      const pos = ev.composedPath().find((n) => n.dataset?.position);
+      if (pos) {
+        this._positionOpen = this._positionOpen === pos.dataset.position ? null : pos.dataset.position;
+        this._update();
+        return;
+      }
       if (!ev.composedPath().some((n) => n.classList?.contains("moves-toggle"))) return;
       this._movesOpen = !this._movesOpen;
       this._update();
     });
     // A click elsewhere folds the movements back, like the other sections of the ha-* cards.
     this._foldMoves = (ev) => {
-      if (!this._movesOpen || ev.composedPath().includes(this) || inDialog(ev)) return;
+      if (!(this._movesOpen || this._positionOpen) || ev.composedPath().includes(this) || inDialog(ev)) return;
       this._movesOpen = false;
+      this._positionOpen = null;
       this._update();
     };
   }
@@ -116,6 +137,7 @@ export class PresenceCard extends PresenceBase {
     // Left (another dashboard view, a conditional card hidden): back to the default state, so that the card does
     // not come back unfolded or with its popup open.
     this._movesOpen = false;
+    this._positionOpen = null;
   }
 
   // Reads the history of the people when the section is unfolded, and again once one of them has moved since:
@@ -227,6 +249,29 @@ export class PresenceCard extends PresenceBase {
     )}" aria-label="${esc(this._t("battery"))} ${Math.round(v)}%"><span class="cell"><i style="width:calc((100% - 2px) * ${(v / 100).toFixed(2)})"></i></span>${Math.round(v)}%</span>`;
   }
 
+  // Whether the position can be believed: a chip when it is to check, else a small button; both unfold the reading.
+  _position(p) {
+    const pos = p.position;
+    if (!pos) return { button: "", chip: "", details: "" };
+    const tr = (k) => this._t(k);
+    const open = this._positionOpen === p.id;
+    const label = `${p.name} · ${tr(pos.check ? "position_check" : "position_details")}`;
+    const attrs = `data-position="${esc(p.id)}" aria-expanded="${open}" aria-label="${esc(label)}" title="${esc(label)}"`;
+    const line = (name, value, bad) => `<div${bad ? ' class="bad"' : ""}><dt>${esc(name)}</dt><dd>${esc(value)}</dd></div>`;
+    const spell = (s) => fmtDuration(s, tr).replace(/(\d) /g, "$1\u00a0");
+    const lines = [line(tr("position_last"), pos.age === null ? tr("position_none") : pos.age < 60 ? tr("just_now") : tr("position_ago").replace("{d}", spell(pos.age)), pos.old)];
+    if (pos.accuracy !== null) lines.push(line(tr("position_accuracy"), `± ${fmtDistance(pos.accuracy / 1000, false, intlLang(this._hass, this._config))}`));
+    if (pos.name) {
+      const place = pos.kind === "zone" ? pos.zone : tr(pos.kind);
+      lines.push(line(tr("position_reference").replace("{name}", pos.name), pos.since === null || pos.since < 60 ? place : `${place} · ${tr("for")} ${spell(pos.since)}`, pos.disagrees));
+    }
+    return {
+      button: pos.check ? "" : `<button class="posbtn" type="button" ${attrs}>${svgIcon(ICONS.position)}</button>`,
+      chip: pos.check ? `<div class="posl"><button class="poschip" type="button" ${attrs}>${svgIcon(ICONS.position)}${esc(tr("position_check"))}</button></div>` : "",
+      details: open ? `<dl class="posd"${pos.entity ? ` data-entity="${esc(pos.entity)}"` : ""}>${lines.join("")}</dl>` : "",
+    };
+  }
+
   _row(p) {
     const c = this._config;
     const miles = this._hass.config?.unit_system?.length === "mi";
@@ -247,6 +292,8 @@ export class PresenceCard extends PresenceBase {
       facts.push(`<span class="eta" title="${esc(tr("travel_home"))}">${svgIcon(ICONS.travel)}${esc(eta)}</span>`);
     }
     if (c.show_battery !== false && p.battery) facts.push(this._battery(p.battery));
+    const pos = this._position(p);
+    if (pos.button) facts.push(pos.button);
     // A number stays with its unit ("23 h") when the duration wraps.
     const sinceText = p.since === null ? "" : p.since < 60 ? tr("just_now") : `${tr("for")} ${fmtDuration(p.since, tr).replace(/(\d) /g, "$1\u00a0")}`;
     const since = c.show_since !== false && p.since !== null ? `<span class="since">${esc(sinceText)}</span>` : "";
@@ -259,7 +306,7 @@ export class PresenceCard extends PresenceBase {
           <div class="where"><span class="chip" title="${esc(place)}"><span class="txt">${esc(place)}</span></span>${since}</div>
         </div>
       </div>
-      ${facts.length ? `<div class="facts">${facts.join("")}</div>` : ""}
+      ${facts.length ? `<div class="facts">${facts.join("")}</div>` : ""}${pos.chip}${pos.details}
     </div>`;
   }
 }

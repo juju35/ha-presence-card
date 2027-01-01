@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
-const { personInfo, sortPeople, fmtDuration, fmtDistance, haversine, batteryOf, cssUrl, lang, PresenceCard, PresenceMiniCard, PresenceCardEditor, STRINGS, movesFrom, proximityOf, distanceKm, intlLang, proximitySensors } =
+const { personInfo, positionOf, sortPeople, fmtDuration, fmtDistance, haversine, batteryOf, cssUrl, lang, PresenceCard, PresenceMiniCard, PresenceCardEditor, STRINGS, movesFrom, proximityOf, distanceKm, intlLang, proximitySensors } =
   load("presence-card.js", [
     "intlLang",
     "proximitySensors",
     "proximityOf",
     "distanceKm",
     "personInfo",
+    "positionOf",
     "sortPeople",
     "fmtDuration",
     "fmtDistance",
@@ -934,4 +935,56 @@ test("mini card grid: auto rows, compact and zoomed, like its siblings", () => {
   mini._zoomed = true;
   assert.equal(mini.getGridOptions().rows, "auto");
   assert.equal(mini.getGridOptions().columns, 12);
+});
+
+test("position to check: its age, its accuracy, and a reference tracker that disagrees for long (#88)", () => {
+  const tracker = (state, min, attributes = {}) => ({ entity_id: "device_tracker.phone", state, last_changed: ago(min), last_updated: ago(min), attributes: { friendly_name: "Phone", source_type: "gps", gps_accuracy: 35, ...attributes } });
+  const of = (who, tr, item = {}, config = {}) => {
+    const st = { ...person("a", who, { source: "device_tracker.phone" }, 1500) };
+    return positionOf({ states: { "person.a": st, "device_tracker.phone": tr } }, { entity: "person.a", ...item }, st, config, NOW);
+  };
+  assert.equal(of("home", tracker("home", 600)), null, "nothing without an option");
+  // At home for a day: only the age of the reading counts
+  for (const position_max_age of [3600, "3600", "01:00:00", { hours: 1 }]) {
+    assert.equal(of("home", tracker("home", 5), {}, { position_max_age }).check, false);
+    assert.deepEqual([of("home", tracker("home", 90), {}, { position_max_age }).check, of("home", tracker("home", 90), { position_max_age }).age], [true, 5400]);
+  }
+  assert.equal(of("home", tracker("home", 90), { position_max_age: 7200 }, { position_max_age: 3600 }).check, false, "a person's own limit");
+  assert.equal(of("home", { ...tracker("home", 90), last_reported: ago(1) }, {}, { position_max_age: 3600 }).check, false, "the same position again is a reading");
+  assert.equal(of("home", tracker("home", 5)?.attributes && tracker("home", 5), {}, { position_max_age: 60 }).accuracy, 35);
+  assert.equal(of("home", tracker("home", 5, { gps_accuracy: 0 }), {}, { position_max_age: 60 }).accuracy, null);
+  // The reference disagrees: after 15 minutes, or the time set
+  const ref = { tracker: "device_tracker.phone" };
+  assert.equal(of("home", tracker("not_home", 10), ref).check, false);
+  assert.deepEqual([of("home", tracker("not_home", 25), ref).check, of("home", tracker("not_home", 25), ref).since], [true, 1500]);
+  assert.equal(of("home", tracker("not_home", 25), { ...ref, position_grace: 3600 }).check, false);
+  assert.equal(of("home", tracker("not_home", 25), {}, { position_max_age: 7200 }).check, false, "only a tracker chosen as the reference");
+  assert.equal(of("Work", tracker("not_home", 25), ref).check, true);
+  assert.equal(of("Work", tracker("not_home", 25, { source_type: "router" }), ref).check, false, "a router knows no zone");
+  assert.equal(of("home", tracker("not_home", 25, { source_type: "router" }), ref).check, true);
+  assert.deepEqual([of("home", tracker("unavailable", 25), ref).check, of("home", tracker("unavailable", 25), ref).age], [true, null]);
+  assert.equal(of("home", undefined, ref).check, true, "a reference that is gone");
+  // Unknown already says it
+  assert.equal(of("unknown", tracker("not_home", 90), ref, { position_max_age: 60 }).check, false);
+});
+
+test("the row of a position to check: Home Assistant's state kept, the reason unfolded, never more-info (#88)", () => {
+  const states = { ...HOME, "person.a": person("a", "home", {}, 1500), "device_tracker.ref": { entity_id: "device_tracker.ref", state: "not_home", last_changed: ago(25), last_updated: ago(360), attributes: { friendly_name: "<b>Phone", source_type: "gps", gps_accuracy: 35 } } };
+  const now = Date.now;
+  Date.now = () => NOW;
+  try {
+    const el = new PresenceCard();
+    el._hass = { states, language: "en" };
+    el._config = { entities: [{ entity: "person.a", tracker: "device_tracker.ref" }] };
+    const row = () => el._row(personInfo(el._hass, el._config.entities[0], NOW, el._config));
+    assert.match(row(), /class="txt">Home<[\s\S]*class="poschip"[^>]*aria-expanded="false"[\s\S]*Position to check/);
+    assert.doesNotMatch(row(), /class="posd"/);
+    el._positionOpen = "person.a";
+    assert.match(row(), /data-entity="device_tracker\.ref"[\s\S]*Last position[\s\S]*6\u00a0h ago[\s\S]*± 35 m[\s\S]*&lt;b&gt;Phone \(reference\)[\s\S]*Away · for 25\u00a0min/);
+    assert.doesNotMatch(row(), /<b>Phone/);
+    el._config = { entities: ["person.a"] };
+    assert.doesNotMatch(el._row(personInfo(el._hass, { entity: "person.a" }, NOW, {})), /data-position/, "nothing new without an option");
+  } finally {
+    Date.now = now;
+  }
 });
