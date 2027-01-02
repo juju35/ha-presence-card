@@ -5,6 +5,9 @@
 ### Features
 - **`confirm_absence: true`**: when nobody is known to be home and someone counted as out has a position too old, or a `tracker` that says home, the header says *Absence to confirm*, with who and why, instead of *Nobody home*. Off by default, in YAML and in the visual editor, for both cards. Someone home stays shown as before, and the state of Home Assistant is never changed (#88).
 
+### Fixes
+- The icon of the header is now the one of the project: a house with someone in it, instead of an empty house.
+
 ## 1.20.0 - 2027-01-01
 
 ### Features

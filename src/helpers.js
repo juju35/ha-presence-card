@@ -102,10 +102,5 @@ export const avatarColor = (id) => {
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
 };
 
-// Card logo: a house sheltering two people, drawn in the accent color on a round tinted badge like the other
-// ha-* cards.
-export const logo = (label, status = "") => `<div class="logo${status ? ` ${status}` : ""}"><svg class="icon" viewBox="6 6 36 36" role="img" aria-label="${esc(label)}">
-  <path d="M24 9 8 22.5h4.5V38h23V22.5H40Z" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
-  <circle cx="19.5" cy="25" r="3.2"/><path d="M13.5 37c0-4 2.7-6.6 6-6.6s6 2.6 6 6.6Z"/>
-  <circle cx="29" cy="26.5" r="2.7" opacity=".85"/><path d="M24.6 37c0-3.3 2-5.4 4.4-5.4s4.4 2.1 4.4 5.4Z" opacity=".85"/>
-</svg></div>`;
+// Card logo: the header icon on a round tinted badge, like the other ha-* cards.
+export const logo = (label, status = "") => `<div class="logo${status ? ` ${status}` : ""}"><svg class="icon" viewBox="0 0 24 24" role="img" aria-label="${esc(label)}"><path d="${ICONS.presence}"/></svg></div>`;

@@ -9,6 +9,8 @@
 export const VERSION = "__VERSION__";
 
 export const ICONS = {
+  // mdi:home-account, the header icon.
+  presence: "M12,3L2,12H5V20H19V12H22L12,3M12,8.75A2.25,2.25 0 0,1 14.25,11A2.25,2.25 0 0,1 12,13.25A2.25,2.25 0 0,1 9.75,11A2.25,2.25 0 0,1 12,8.75M12,15C13.5,15 16.5,15.75 16.5,17.25V18H7.5V17.25C7.5,15.75 10.5,15 12,15Z",
   // mdi:home, mdi:map-marker, mdi:walk, mdi:help, mdi:wifi-off, mdi:clock-outline, mdi:map-marker-distance
   home: "M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z",
   zone: "M12,11.5A2.5,2.5 0 0,1 9.5,9A2.5,2.5 0 0,1 12,6.5A2.5,2.5 0 0,1 14.5,9A2.5,2.5 0 0,1 12,11.5M12,2A7,7 0 0,0 5,9C5,14.25 12,22 12,22C12,22 19,14.25 19,9A7,7 0 0,0 12,2Z",
