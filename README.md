@@ -169,6 +169,7 @@ language: fr
 | `position_max_age` | both | — (no limit) | Age past which a position is *to check*, in seconds or as `HH:MM:SS`, for everyone; a person of `entities` can have their own |
 | `position_grace` | both | `900` | How long the reference `tracker` must disagree with Home Assistant before it is said, in seconds or as `HH:MM:SS`; `0`: at once |
 | `zone_edge` | both | `false` | Says *At the edge of a zone* when the GPS accuracy leaves a doubt (see [Position to check](#position-to-check)) |
+| `confirm_absence` | both | `false` | Says *Absence to confirm*, with who and why, instead of *Nobody home* when someone counted as out has a position to check (see [Position to check](#position-to-check)) |
 | `zoom` | mini | `true` | Zoom button at the top right: switches to the full card and back (`false` removes it) |
 | `language` | both | Auto | Force language: `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings; `pt-BR` uses `pt`) |
 
@@ -190,6 +191,14 @@ entities:
 *Position to check* then stands under the name; a tap unfolds the reason: the age of the last position, its GPS accuracy and what the reference says. When all is well, a small button beside the battery shows the same. The age is the one of the reading, not of the state: someone home for days with recent positions is fine. It is the tracker's `last_reported` when the dashboard has it, else its last update, so leave `position_max_age` unset for a tracker that only reports a change. A reference that only knows home or not (a router, Bluetooth) is not said to disagree with a zone.
 
 With `zone_edge: true`, *At the edge of a zone* stands there when the circle of the GPS accuracy crosses the edge of the zone the person is in, or of any zone when they are away: 110 m from the centre of a 100 m zone, at ± 25 m. Only with a known accuracy and a recent position (`position_max_age`, one hour without it); the state is never changed.
+
+With `confirm_absence: true`, the summary of the header takes it into account too: when nobody is known to be home and at least one person counted as out (away or in a zone) has a position to check, it says *Absence to confirm: Sam (old position)*, in orange, instead of *Nobody home*. It needs a `position_max_age` or a `tracker`; the edge of a zone alone is not a doubt. Someone home is shown as usual, even when the position of another person is to check.
+
+```yaml
+type: custom:presence-card
+position_max_age: 7200
+confirm_absence: true
+```
 
 Note for the sections view: Lovelace sizes the cell when the dashboard loads and offers no way for a card to ask for a resize afterwards, so the zoomed-in mini card keeps the compact card's cell and simply grows taller inside it.
 

@@ -327,12 +327,35 @@ export class PresenceBase extends HTMLElement {
     return { home: names("home"), out: names("away", "zone"), unknown: names("unknown") };
   }
 
+  // `confirm_absence` (#88): nobody is known to be home, and these people counted as out have a position to check.
+  _doubtful(people) {
+    if (!this._config.confirm_absence || people.some((p) => p.kind === "home")) return [];
+    return people.filter((p) => p.kind !== "unknown" && p.position?.check);
+  }
+
+  // Their names, each with what makes their absence doubtful, and whose presence is unknown.
+  _absence(people) {
+    const why = ({ old, age, disagrees }) =>
+      [old && this._t(age === null ? "absence_none" : "absence_old"), disagrees && this._t("absence_apart")].filter(Boolean).join(", ");
+    const said = this._doubtful(people).map((p) => `${p.name} (${why(p.position)})`);
+    return this._named([["absence_names", said], ["unknown_names", this._groups(people).unknown]]);
+  }
+
+  // "Unknown: Charlie · Away: Sam", without the groups that have nobody.
+  _named(groups) {
+    return groups
+      .filter(([, names]) => names.length)
+      .map(([key, names]) => this._t(key).replace("{names}", () => names.join(", ")))
+      .join(" · ");
+  }
+
   // The house in a few words, and the pill's count at home. "Nobody home" only when everyone is known to be out.
   _summary(people) {
     const total = people.length;
     const { home, out, unknown } = this._groups(people);
     if (unknown.length === total) return { count: `?/${total}`, text: this._t("all_unknown") };
     const count = `${home.length}/${total}`;
+    if (this._doubtful(people).length) return { count, text: this._absence(people) };
     if (total > 1 && home.length === total) return { count, text: this._t("all_home") };
     if (out.length === total) return { count, text: this._t("nobody_home") };
     const text = this._t("at_home").replace("{n}", home.length).replace("{total}", total);
@@ -343,16 +366,14 @@ export class PresenceBase extends HTMLElement {
   // end, and who is out, rather than the count again; everyone in the same case as the summary says it.
   _subtitle(people) {
     const { home, out, unknown } = this._groups(people);
-    if ([home, out, unknown].some((names) => names.length === people.length)) return this._summary(people).text;
-    return [["unknown_names", unknown], ["away_names", out]]
-      .filter(([, names]) => names.length)
-      .map(([key, names]) => this._t(key).replace("{names}", () => names.join(", ")))
-      .join(" · ");
+    if (this._doubtful(people).length || [home, out, unknown].some((names) => names.length === people.length)) return this._summary(people).text;
+    return this._named([["unknown_names", unknown], ["away_names", out]]);
   }
 
   // The house's status, for the color of the header's icon and count: someone home, else someone in a zone, else someone unknown,
-  // else nobody (grey).
+  // else nobody (grey). An absence to confirm is an unknown.
   _status(people) {
+    if (this._doubtful(people).length) return "unknown";
     for (const kind of ["home", "zone", "unknown"]) if (people.some((p) => p.kind === kind)) return kind;
     return "away";
   }
