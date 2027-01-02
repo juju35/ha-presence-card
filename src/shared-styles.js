@@ -396,7 +396,7 @@ export class PresenceBase extends HTMLElement {
     const pill = `<span class="chip st ${status}" role="img" title="${esc(text)}" aria-label="${esc(text)}"><span class="dot"></span><span class="txt">${count}</span></span>`;
     const night = isNight(this._hass, this._config);
     return `<div class="banner${night ? " night" : ""}">${presenceScene(figuresOf(this._hass, this._items(), people), night)}<div class="htext">
-        <div class="logo ${status}" role="img" aria-label="${esc(this._t("title"))}">${svgIcon(ICONS.home)}</div>
+        <div class="logo ${status}" role="img" aria-label="${esc(this._t("title"))}">${svgIcon(ICONS.presence)}</div>
         <div class="titles"><div class="trow"><div class="name"><span>${title}</span></div>${pill}</div><div class="sub"><span>${esc(this._subtitle(people))}</span></div></div>
       </div>${this._zoomButton()}</div>`;
   }
