@@ -10,6 +10,11 @@ export class PresenceEditorBase extends HTMLElement {
     return [];
   }
 
+  // Toggles off by default, for both cards.
+  static get offToggles() {
+    return ["confirm_absence"];
+  }
+
   setConfig(config) {
     this._config = { ...config };
     this._render();
@@ -35,6 +40,7 @@ export class PresenceEditorBase extends HTMLElement {
         },
       },
       { type: "grid", name: "", schema: this.constructor.toggles.map((name) => ({ name, selector: { boolean: {} } })) },
+      ...this.constructor.offToggles.map((name) => ({ name, selector: { boolean: {} } })),
       {
         name: "illustration_theme",
         selector: { select: { mode: "dropdown", options: ["auto", "day", "night"].map((v) => ({ value: v, label: tr(`theme_${v}`) })) } },
@@ -93,9 +99,9 @@ export class PresenceEditorBase extends HTMLElement {
           config.entities = config.entities.map((id) => byId.get(id) ?? id);
         }
         for (const [k, v] of Object.entries(config)) {
-          // Keep the YAML minimal: drop empty values, defaults and toggles left on (their default).
+          // Keep the YAML minimal: drop empty values, defaults and toggles left on their default.
           const empty = v === "" || v === undefined || v === null || (Array.isArray(v) && !v.length);
-          if (empty || (k === "sort" && v === "presence") || (k === "illustration_theme" && v === "auto") || (this.constructor.toggles.includes(k) && v === true)) delete config[k];
+          if (empty || (k === "sort" && v === "presence") || (k === "illustration_theme" && v === "auto") || (this.constructor.toggles.includes(k) && v === true) || (this.constructor.offToggles.includes(k) && v === false)) delete config[k];
         }
         this._config = config;
         this.dispatchEvent(new CustomEvent("config-changed", { detail: { config }, bubbles: true, composed: true }));
@@ -111,6 +117,7 @@ export class PresenceEditorBase extends HTMLElement {
     this._formLang = l;
     const data = { sort: "presence", illustration_theme: "auto", ...this._config, entities: normalize(this._config.entities).map((e) => e.entity) };
     for (const name of this.constructor.toggles) if (data[name] === undefined) data[name] = true;
+    for (const name of this.constructor.offToggles) if (data[name] === undefined) data[name] = false;
     this._form.data = data;
     // The schema carries translated option labels: it is set again when they change too, e.g. once the language's
     // translations have loaded after a first render in English, with new label functions so that the field names

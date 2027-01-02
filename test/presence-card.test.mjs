@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { load } from "./load.mjs";
 
-const { personInfo, positionOf, sortPeople, fmtDuration, fmtDistance, haversine, batteryOf, cssUrl, lang, PresenceCard, PresenceMiniCard, PresenceCardEditor, STRINGS, movesFrom, proximityOf, distanceKm, intlLang, proximitySensors } =
+const { personInfo, positionOf, sortPeople, fmtDuration, fmtDistance, haversine, batteryOf, cssUrl, lang, PresenceCard, PresenceMiniCard, PresenceCardEditor, PresenceMiniCardEditor, STRINGS, movesFrom, proximityOf, distanceKm, intlLang, proximitySensors } =
   load("presence-card.js", [
     "intlLang",
     "proximitySensors",
@@ -20,6 +20,7 @@ const { personInfo, positionOf, sortPeople, fmtDuration, fmtDistance, haversine,
     "PresenceCard",
     "PresenceMiniCard",
     "PresenceCardEditor",
+    "PresenceMiniCardEditor",
     "STRINGS",
     "movesFrom",
   ]);
@@ -1025,4 +1026,76 @@ test("zone_edge: the circle of the accuracy crosses the edge of a zone, with a r
   assert.match(el._row(info), /class="poschip edge"[\s\S]*At the edge of a zone/);
   el._positionOpen = "person.a";
   assert.match(el._row(info), /Edge of Home<\/dt><dd>10 m/);
+});
+
+test("confirm_absence: nobody home only when every position can be believed (#88)", () => {
+  const tracker = (id, state, min) => ({ entity_id: id, state, last_changed: ago(min), last_updated: ago(min), attributes: { friendly_name: id, source_type: "gps" } });
+  const now = Date.now;
+  Date.now = () => NOW;
+  try {
+    // a: their position is 5 h old; b: recent; c: a reference that says home for 25 minutes.
+    const card = (a, b, c, config = {}, Card = PresenceCard) => {
+      const el = new Card();
+      el._config = { position_max_age: 7200, confirm_absence: true, entities: ["person.a", "person.b", { entity: "person.c", tracker: "device_tracker.c" }], ...config };
+      const who = (id, state) => person(id, state, { friendly_name: id.toUpperCase(), source: `device_tracker.${id}` }, 1500);
+      el._hass = { language: "en", states: { ...HOME, "person.a": who("a", a), "person.b": who("b", b), "person.c": who("c", c.state), "device_tracker.a": tracker("device_tracker.a", a, 300), "device_tracker.b": tracker("device_tracker.b", b, 5), "device_tracker.c": c.tracker === null ? undefined : tracker("device_tracker.c", c.tracker ?? c.state, 25) } };
+      return el;
+    };
+    const say = (...args) => {
+      const el = card(...args);
+      const { people } = el._people();
+      return [el._summary(people).text, el._subtitle(people), el._status(people)];
+    };
+    const same = (text, status) => [text, text, status];
+    const out = { state: "not_home" };
+    assert.deepEqual(say("not_home", "not_home", out), same("Absence to confirm: A (old position)", "unknown"));
+    assert.deepEqual(say("not_home", "not_home", out, { confirm_absence: undefined }), same("Nobody home", "away"), "off by default");
+    assert.deepEqual(say("not_home", "not_home", out, { position_max_age: undefined }), same("Nobody home", "away"), "every position can be believed");
+    assert.deepEqual(say("not_home", "not_home", { state: "not_home", tracker: "home" }), same("Absence to confirm: A (old position), C (tracker disagrees)", "unknown"));
+    assert.deepEqual(say("not_home", "not_home", { state: "not_home", tracker: "home" }, { position_max_age: 60 })[0], "Absence to confirm: A (old position), B (old position), C (old position, tracker disagrees)");
+    assert.deepEqual(say("not_home", "not_home", { state: "not_home", tracker: null }, { position_max_age: undefined })[0], "Absence to confirm: C (no reading)");
+    assert.deepEqual(say("Work", "Work", { state: "Work" }), same("Absence to confirm: A (old position)", "unknown"), "someone in a zone is out");
+    // Two places out are no doubt on the absence: only a tracker that says home is one.
+    assert.deepEqual(say("not_home", "not_home", { state: "Work", tracker: "not_home" }, { position_max_age: undefined })[0], "Nobody home");
+    assert.deepEqual(say("not_home", "not_home", { state: "not_home", tracker: "Work" }, { position_max_age: undefined })[0], "Nobody home");
+    assert.deepEqual(say("not_home", "not_home", { state: "Work", tracker: "home" }, { position_max_age: undefined })[0], "Absence to confirm: C (tracker disagrees)");
+    // Someone surely home stays shown as before, and so does one whose own position is to check.
+    assert.deepEqual(say("not_home", "home", out), ["1 of 3 at home", "Away: A, C", "home"]);
+    assert.deepEqual(say("home", "not_home", out), ["1 of 3 at home", "Away: B, C", "home"]);
+    // Unknown is told apart, and is no position to check.
+    assert.deepEqual(say("not_home", "unknown", out), same("Absence to confirm: A (old position) · Unknown: B", "unknown"));
+    assert.deepEqual(say("unknown", "not_home", out), ["0 of 3 at home · Unknown: 1", "Unknown: A · Away: B, C", "unknown"]);
+    // The header, the pill and its label say the same, in both cards and with both headers.
+    for (const Card of [PresenceCard, PresenceMiniCard])
+      for (const illustration of [true, false]) {
+        const html = card("not_home", "not_home", out, { illustration }, Card)._render();
+        assert.match(html, /class="logo unknown"/);
+        assert.match(html, /class="sub">(<span[^>]*>)*(<span class="dot"><\/span>)?Absence to confirm: A \(old position\)</);
+        if (illustration || Card === PresenceCard) assert.match(html, /class="chip (st )?unknown"[^>]*aria-label="Absence to confirm: A \(old position\)"/);
+        assert.doesNotMatch(html, /Nobody home/);
+      }
+    // The edge of a zone alone is no doubt.
+    const el = card("not_home", "not_home", out);
+    const people = el._people().people.map((p) => ({ ...p, position: { check: false, edge: { metres: 10 } } }));
+    assert.equal(el._summary(people).text, "Nobody home");
+    // A name is text, whatever it holds.
+    el._config.entities = [{ entity: "person.a", name: "<b>$&" }];
+    assert.match(el._render(), /Absence to confirm: &lt;b&gt;\$&amp; \(old position\)/);
+  } finally {
+    Date.now = now;
+  }
+});
+
+test("editor: confirm_absence is off by default, in both cards, and kept only when on (#88)", () => {
+  for (const Editor of [PresenceCardEditor, PresenceMiniCardEditor]) {
+    const editor = new Editor();
+    const events = [];
+    editor.dispatchEvent = (ev) => events.push(ev);
+    editor.setConfig({});
+    editor.hass = { states: {}, language: "en" };
+    assert.ok(editor._form.schema.some((s) => s.name === "confirm_absence"));
+    assert.equal(editor._form.data.confirm_absence, false);
+    for (const confirm_absence of [true, false]) editor._form.listeners["value-changed"]({ stopPropagation() {}, detail: { value: { confirm_absence } } });
+    assert.deepEqual(events.map((ev) => ev.detail.config.confirm_absence), [true, undefined]);
+  }
 });
