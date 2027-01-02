@@ -327,16 +327,21 @@ export class PresenceBase extends HTMLElement {
     return { home: names("home"), out: names("away", "zone"), unknown: names("unknown") };
   }
 
-  // `confirm_absence` (#88): nobody is known to be home, and these people counted as out have a position to check.
+  // `confirm_absence` (#88): nobody is known to be home, and these people counted as out have a position to check:
+  // too old, or a tracker that says home. One that says another place out agrees that they are not there.
   _doubtful(people) {
     if (!this._config.confirm_absence || people.some((p) => p.kind === "home")) return [];
-    return people.filter((p) => p.kind !== "unknown" && p.position?.check);
+    return people.filter((p) => p.kind !== "unknown" && p.position && (p.position.old || this._saidHome(p.position)));
+  }
+
+  _saidHome(position) {
+    return position.disagrees && position.kind === "home";
   }
 
   // Their names, each with what makes their absence doubtful, and whose presence is unknown.
   _absence(people) {
-    const why = ({ old, age, disagrees }) =>
-      [old && this._t(age === null ? "absence_none" : "absence_old"), disagrees && this._t("absence_apart")].filter(Boolean).join(", ");
+    const why = (position) =>
+      [position.old && this._t(position.age === null ? "absence_none" : "absence_old"), this._saidHome(position) && this._t("absence_apart")].filter(Boolean).join(", ");
     const said = this._doubtful(people).map((p) => `${p.name} (${why(p.position)})`);
     return this._named([["absence_names", said], ["unknown_names", this._groups(people).unknown]]);
   }

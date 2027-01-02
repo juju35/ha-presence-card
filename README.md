@@ -192,7 +192,7 @@ entities:
 
 With `zone_edge: true`, *At the edge of a zone* stands there when the circle of the GPS accuracy crosses the edge of the zone the person is in, or of any zone when they are away: 110 m from the centre of a 100 m zone, at ± 25 m. Only with a known accuracy and a recent position (`position_max_age`, one hour without it); the state is never changed.
 
-With `confirm_absence: true`, the summary of the header takes it into account too: when nobody is known to be home and at least one person counted as out (away or in a zone) has a position to check, it says *Absence to confirm: Sam (old position)*, in orange, instead of *Nobody home*. It needs a `position_max_age` or a `tracker`; the edge of a zone alone is not a doubt. Someone home is shown as usual, even when the position of another person is to check.
+With `confirm_absence: true`, the summary of the header takes it into account too: when nobody is known to be home and at least one person counted as out (away or in a zone) has a position too old, or a `tracker` that says home, it says *Absence to confirm: Sam (old position)*, in orange, instead of *Nobody home*. It needs a `position_max_age` or a `tracker`; the edge of a zone alone is not a doubt, nor is a tracker that says another place out. Someone home is shown as usual, even when the position of another person is to check.
 
 ```yaml
 type: custom:presence-card

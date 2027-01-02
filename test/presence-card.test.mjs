@@ -1055,6 +1055,10 @@ test("confirm_absence: nobody home only when every position can be believed (#88
     assert.deepEqual(say("not_home", "not_home", { state: "not_home", tracker: "home" }, { position_max_age: 60 })[0], "Absence to confirm: A (old position), B (old position), C (old position, tracker disagrees)");
     assert.deepEqual(say("not_home", "not_home", { state: "not_home", tracker: null }, { position_max_age: undefined })[0], "Absence to confirm: C (no reading)");
     assert.deepEqual(say("Work", "Work", { state: "Work" }), same("Absence to confirm: A (old position)", "unknown"), "someone in a zone is out");
+    // Two places out are no doubt on the absence: only a tracker that says home is one.
+    assert.deepEqual(say("not_home", "not_home", { state: "Work", tracker: "not_home" }, { position_max_age: undefined })[0], "Nobody home");
+    assert.deepEqual(say("not_home", "not_home", { state: "not_home", tracker: "Work" }, { position_max_age: undefined })[0], "Nobody home");
+    assert.deepEqual(say("not_home", "not_home", { state: "Work", tracker: "home" }, { position_max_age: undefined })[0], "Absence to confirm: C (tracker disagrees)");
     // Someone surely home stays shown as before, and so does one whose own position is to check.
     assert.deepEqual(say("not_home", "home", out), ["1 of 3 at home", "Away: A, C", "home"]);
     assert.deepEqual(say("home", "not_home", out), ["1 of 3 at home", "Away: B, C", "home"]);
